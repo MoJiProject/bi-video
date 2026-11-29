@@ -1847,9 +1847,10 @@
                 <div class="up-video-play-bottom-video-open-scrolling-color-info-container-color">
                   <span>颜色</span>
                   <el-color-picker
-                    class="scrolling-color-picker"
-                    popper-class="video-danmaku-color-palette"
-                    v-model="sendScrollingColor"
+class="scrolling-color-picker"
+                     popper-class="video-danmaku-color-palette"
+                     :teleported="false"
+                     v-model="sendScrollingColor"
                     :sizeshow-alpha="false"
                     :predefine="predefineColors"
                     @change="sendScrollingColorful = 0"
@@ -2502,13 +2503,15 @@ export default {
     }
     const openPlayerPanel = ref(null);
     let playerPopoverCloseTimer = null;
-    let previousBodyOverflow = "";
+    let previousHtmlOverflow = "";
     watch(isWebFullscreen, (expanded) => {
       if (expanded) {
-        previousBodyOverflow = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
+        previousHtmlOverflow = document.documentElement.style.overflow;
+        document.documentElement.style.overflow = "hidden";
+        document.documentElement.classList.add("video-web-fullscreen");
       } else {
-        document.body.style.overflow = previousBodyOverflow;
+        document.documentElement.style.overflow = previousHtmlOverflow;
+        document.documentElement.classList.remove("video-web-fullscreen");
       }
       openPlayerPanel.value = null;
       videoFeatureShowFlag.value = true;
@@ -2549,7 +2552,11 @@ export default {
     }
 
     function closePlayerPanelsOutside(event) {
-      if (!event.target.closest(".player-popover")) openPlayerPanel.value = null;
+      if (
+        event.target.closest(".player-popover") ||
+        event.target.closest(".video-danmaku-color-palette")
+      ) return;
+      openPlayerPanel.value = null;
     }
     //远程视频：只存一条视频直链，用同一个video元素播放，流量走源站CDN
     const isRemoteVideo = computed(
@@ -2817,7 +2824,7 @@ export default {
       stopScrollingClock();
       playerResizeObserver?.disconnect();
       stopMoving(null, false);
-      if (isWebFullscreen.value) document.body.style.overflow = previousBodyOverflow;
+      if (isWebFullscreen.value) { document.documentElement.style.overflow = previousHtmlOverflow; document.documentElement.classList.remove("video-web-fullscreen"); }
       liveReady = false;
       pageDisposed = true;
       danmakuGeneration++;
@@ -3522,26 +3529,9 @@ export default {
       }
     };
     // 切换/退出 全屏模式
-    async function toggleFullscreen() {
-      // 双击进入全屏，取消尚未执行的单击播放/暂停切换
+    function toggleFullscreen() {
       cancelClickToggle();
-      const videoContainer = upVideoContainer.value;
-      if (!videoContainer) return;
-      const active = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
-      const target = active ? document : videoContainer;
-      const action = active
-        ? document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen
-        : videoContainer.requestFullscreen || videoContainer.webkitRequestFullscreen || videoContainer.msRequestFullscreen;
-      if (!action) {
-        ElMessage.warning({ message: "当前浏览器不支持全屏，可使用网页全屏", appendTo: intoVideoAllDisplayIngFlag.value ? upVideoContainer.value : document.body });
-        return;
-      }
-      try {
-        await action.call(target);
-        handleFullscreenChange();
-      } catch (error) {
-        ElMessage.error({ message: error.message || "无法切换全屏", appendTo: intoVideoAllDisplayIngFlag.value ? upVideoContainer.value : document.body });
-      }
+      isWebFullscreen.value = !isWebFullscreen.value;
     }
     //退出全屏
     function toggleFullscreen2() {

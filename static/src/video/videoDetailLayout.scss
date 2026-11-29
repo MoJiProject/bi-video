@@ -13,13 +13,11 @@
   }
 
   :global(.el-popper.video-danmaku-color-palette) {
-    position: fixed !important;
-    inset: 50% auto auto 50% !important;
     width: min(320px, calc(100vw - 24px));
     max-height: calc(100dvh - 24px);
     box-sizing: border-box;
     overflow: auto;
-    transform: translate(-50%, -50%) !important;
+    z-index: 5000;
   }
 
   :global(.video-danmaku-color-palette .el-popper__arrow) {
@@ -1383,6 +1381,9 @@
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 10px;
     width: min(220px, calc(100vw - 32px));
+    /* 调色板不再 teleport，直接挂在这个面板里；面板必须允许溢出，
+       否则 320px 宽的调色板会被 overflow:auto 裁掉 */
+    overflow: visible;
   }
 
   .video-stage

@@ -120,7 +120,7 @@
                   alt="发表互动字幕/评论"
                 />发表互动字幕/评论
               </li>
-              <li 
+              <li
                 style="
                   position: absolute;
                   display: flex;
@@ -154,7 +154,7 @@
               >
             </div>
           </div>
-       
+
         </div>
       </li>
       <li class="hd-workspace">
@@ -396,7 +396,7 @@
               </div>
             </div>
           </div>
-          <div 
+          <div
           v-if="notHistoryDynamic.length === 0 && dynamicss.length  === 0"
            class="dynamic-dataNull">动态什么都没有啊，快去关注一些喜欢的创作者吧！</div>
 
@@ -427,7 +427,7 @@
             ></span
             ><span style="font-size: 14px"></span>
           </div>
-        
+
           <div class="dynamicContent">
             <div
               class="dynamicContent-item"
@@ -1216,7 +1216,7 @@
                       :model="loginForm"
                       label-position="top"
                       class="auth-form"
-                     
+
                     >
                       <el-form-item label="账号">
                         <el-input
@@ -1289,7 +1289,7 @@
                   </div>
 
                   <!-- 账号注册 -->
-                  <div        
+                  <div
                     v-if="flag === 2"
                     class="auth-panel"
                     role="tabpanel"
@@ -1567,7 +1567,7 @@ export default {
       type: Number,
       default: 0,
     },
-   
+
   },
   components: {
     search,
@@ -1742,7 +1742,7 @@ export default {
     async function putPasswordAxios() {
 
       try {
-    
+
         if(forgetPasswordDelayFlag)
         return;
 
@@ -1918,7 +1918,7 @@ export default {
     }
 
     //登录请求
-    async function loginAxios() { 
+    async function loginAxios() {
       try {
         if(loginDelayFlag)
         return;
@@ -1928,7 +1928,7 @@ export default {
         setTimeout(() => {
         loginDelayFlag= false;
         }, 1800);
-        
+
         if (loginForm.userName === "") {
           ElMessage({
             message: "请输入账号",
@@ -1947,7 +1947,7 @@ export default {
 
           return (loginDialogVisible.value = true);
         }
-       
+
         let res;
         try {
  res = await authApi.login({
@@ -2118,7 +2118,8 @@ await getUserIp();
         store.setUserId(loginData.userId ?? loginData.id);
         const me = await authApi.me();
         applyAuthUser(me, loginData.token);
-flag.value = 1;
+        flag.value = 1;
+        loginDialogVisible.value = false;
         handleClose();
       } catch (error) {
         ElMessage({
@@ -2231,7 +2232,7 @@ flag.value = 1;
         refreshToHome();
       }
     }
-    
+
     //刷新user
     async function refreshUser() {
       try {
@@ -2353,7 +2354,7 @@ flag.value = 1;
     //节流查询历史
     let historyAxiosTimeFlag=false;
     let historyTimeInterval=null;
-    function historyAxiosTimeF() { 
+    function historyAxiosTimeF() {
         clearTimeout(historyTimeInterval);
         historyTimeInterval=setTimeout(() => {
            historyAxiosTimeFlag=false;
@@ -2395,8 +2396,8 @@ flag.value = 1;
     }
 
     watch(loginDialogVisible,(newValue)=>{
-       
-       store.setLoginDialogVisible(newValue);  
+
+       store.setLoginDialogVisible(newValue);
     })
     watch(() => store.loginDialogVisible, (visible) => {
       if (visible && !loginDialogVisible.value) flag.value = 1;
@@ -2405,7 +2406,7 @@ flag.value = 1;
 
     let beforeLoginDialogVisibleFlag=0;
     watch(propsS,()=>{
-         
+
       if(beforeLoginDialogVisibleFlag!==propsS.loginDialogVisibleFlag)
       {
         loginDialogVisible.value=true;
@@ -2416,17 +2417,17 @@ flag.value = 1;
         }
         else
           flag.value=2;
-        
+
       }
-      
+
 
     },{deep:true})
-   
+
     let loginLoadFlag=true;
     watch(()=>store.loginLoadFlag,()=>{
 
       if(store.loginLoadFlag&&loginLoadFlag)
-      { 
+      {
         loginLoadFlag=false;
         autoLogin();
       }
@@ -2473,10 +2474,10 @@ flag.value = 1;
         }
       else if(collect){
           window.open("./waitWatch","_blank");
-        } 
+        }
       else{
         window.open(`./home?homeMenu=${menu}&userId=${userId||store.userId}`)
-      }  
+      }
     }
 
     //打开历史记录
@@ -2490,10 +2491,10 @@ flag.value = 1;
       {
         loginDialogVisible.value=true;
         flag.value=1;
-      } 
+      }
       window.open("./dynamic","_blank",);
     }
-    
+
 
     return {
       headerRoot,
@@ -2605,56 +2606,56 @@ flag.value = 1;
       height: 50px; /* 降低头部高度 */
       padding: 0 12px; /* 减少内边距 */
    }
-   
+
    .v-header-ul {
       margin-right: 20px; /* 减少右边距 */
    }
-   
+
    .v-header-ul li a {
       font-size: 11px; /* 减小字体 */
       margin-top: -3px; /* 调整垂直位置 */
       line-height: 8px;
    }
-   
+
    .v-header-ul li img {
       margin-right: 4px; /* 减少图片间距 */
       width: 16px; /* 缩小图片 */
       height: 16px;
    }
-   
+
    .avatar1 {
       width: 26px; /* 缩小头像 */
       height: 26px;
    }
-   
+
    .avatar1 img {
       width: 100%;
       height: 100%;
    }
-   
+
    .user-info {
       width: 220px; /* 缩小用户信息卡片 */
       height: 350px;
       font-size: 11px;
    }
-   
+
    .feature div {
       margin-right: 60px;
       width: 180px;
       font-size: 12px;
    }
-   
+
    .feature div span {
       height: 28px;
       font-size: 11px;
       transform: translateX(20px);
    }
-   
+
    .feature div img {
       width: 14px;
       height: 14px;
    }
-   
+
    .number-style {
       font-size: 10px;
       min-width: 12px;
@@ -2668,16 +2669,16 @@ flag.value = 1;
       height: 45px; /* 进一步降低头部高度 */
       padding: 0 8px; /* 进一步减少内边距 */
    }
-   
+
    .v-header-ul {
       margin-right: 10px;
       justify-content: space-between; /* 改为两端对齐 */
    }
-   
+
    .v-header-ul li {
       flex: 1; /* 均等分配空间 */
    }
-   
+
    .v-header-ul li a {
       font-size: 10px; /* 进一步减小字体 */
       margin-top: -2px;
@@ -2685,52 +2686,52 @@ flag.value = 1;
       display: block;
       text-align: center;
    }
-   
+
    .v-header-ul li img {
       margin-right: 2px;
       width: 14px;
       height: 14px;
    }
-   
+
    .avatar1 {
       width: 22px;
       height: 22px;
    }
-   
+
    .user-info {
       width: 180px;
       height: 300px;
       font-size: 10px;
    }
-   
+
    .user-info div {
       margin-top: 8px;
    }
-   
+
    .grade {
       margin-top: 5px;
    }
-   
+
    .grade span {
       font-size: 10px;
    }
-   
+
    .feature {
       display: none; /* 隐藏功能区域 */
    }
-   
+
    .hd-message,
    .hd-dynamic,
    .hd-collect,
    .hd-history {
       display: none; /* 隐藏次级导航 */
    }
-   
+
    .number-style {
       font-size: 9px;
       min-width: 10px;
    }
-   
+
    /* 确保搜索框在小屏幕上可见 */
    .head-search {
       min-width: 80px;
@@ -2743,16 +2744,16 @@ flag.value = 1;
       height: 55px;
       padding: 0 16px;
    }
-   
+
    .v-header-ul li a {
       font-size: 12px;
    }
-   
+
    .avatar1 {
       width: 28px;
       height: 28px;
    }
-   
+
    .feature div {
       margin-right: 70px;
    }
@@ -2827,7 +2828,7 @@ a {
 .v-header-ul li img {
   margin-right: 6px; /* 图片与文本之间的间距 */
   animation-delay: 0.3s !important;
-  
+
 }
 
 .avatar-container {
@@ -2990,8 +2991,8 @@ a {
 }
 .login-info {
   position: absolute;
-  top: 100%; 
-  z-index: 10; 
+  top: 100%;
+  z-index: 10;
   width: 364px;
   height: 210px;
   margin-top: 15px;
@@ -3119,7 +3120,7 @@ a {
   border: none;
 }
 .login .el-bu:hover {
- 
+
   background-color: #45BBA1;
   transition: all 0.3s ease;
 }
@@ -4109,7 +4110,7 @@ a {
       min-height: var(--head-h);
       padding: 8px var(--page-pad);
    }
-   
+
    .v-header-ul {
       height: auto;
       min-height: var(--head-h);
@@ -4118,35 +4119,35 @@ a {
       overflow-x: auto;
       scrollbar-width: none;
    }
-   
+
    .v-header-ul::-webkit-scrollbar {
       display: none;
    }
-   
+
    .v-header-ul > li {
       flex: none;
    }
-   
+
    .v-header-ul > li.hd-home > a {
       font-size: 13px;
    }
-   
+
    .v-header-ul li a img {
       width: 16px;
       height: 16px;
       margin-right: 3px;
    }
-   
+
    .v-header-ul > li.hd-search {
       flex: 1 1 auto;
       min-width: 0;
       padding: 0 6px;
    }
-   
+
    .v-header-ul > li.hd-search > * {
       max-width: 100%;
    }
-   
+
    .v-header-ul > li.hd-vip > a,
    .v-header-ul > li.hd-message > a,
    .v-header-ul > li.hd-dynamic > a,
@@ -4158,43 +4159,43 @@ a {
       padding: 2px 4px;
       font-size: 11px;
    }
-   
+
    .v-header-ul > li img {
       width: 16px;
       height: 16px;
    }
-   
+
    .avatar1 {
       width: 28px;
       height: 28px;
    }
-   
+
    .avatar1 img {
       width: 100%;
       height: 100%;
    }
-   
+
    .avatar-container .user-info {
       width: 260px;
       height: 380px;
       font-size: 12px;
    }
-   
+
    .avatar-container .user-info div {
       margin-top: 10px;
    }
-   
+
    .feature div {
       margin-right: 50px;
       width: 180px;
       font-size: 12px;
    }
-   
+
    .feature div span {
       height: 28px;
       font-size: 11px;
    }
-   
+
    .feature div img {
       width: 14px;
       height: 14px;
@@ -4206,12 +4207,12 @@ a {
    .header {
       padding: 6px 8px;
    }
-   
+
    .v-header-ul {
       margin-right: 8px;
       padding: 0 4px;
    }
-   
+
    .v-header-ul > li.hd-vip,
    .v-header-ul > li.hd-message,
    .v-header-ul > li.hd-dynamic,
@@ -4221,44 +4222,44 @@ a {
    .v-header-ul > li.hd-publish {
       display: none;
    }
-   
+
    .v-header-ul > li.hd-search {
       flex: 1 1 auto;
       min-width: 0;
       padding: 0 4px;
    }
-   
+
    .v-header-ul > li.hd-user {
       flex: none;
    }
-   
+
    .v-header-ul > li.hd-home > a {
       font-size: 12px;
    }
-   
+
    .avatar1 {
       width: 26px;
       height: 26px;
    }
-   
+
    .avatar-container .user-info {
       width: 260px;
       height: 380px;
       font-size: 11px;
    }
-   
+
    .avatar-container .user-info .feature {
       display: none;
    }
-   
+
    .avatar-container .user-info .grade {
       display: none;
    }
-   
+
    .v-header-ul > li.hd-search > * {
       max-width: 100%;
    }
-   
+
    .number-style {
       font-size: 10px;
       min-width: 12px;
