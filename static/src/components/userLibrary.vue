@@ -71,6 +71,7 @@
                 <a v-if="!managing && video.available !== false" :href="videoUrl(video)" target="_blank" rel="noopener noreferrer" :aria-label="video.title" @mouseenter="onEnter(video)" @mouseleave="onLeave(video)">
                   <img v-show="previewingId !== video.id" :src="video.coverUrl || '/img/cover-fallback.png'" :alt="video.title" loading="lazy" @error="coverFallback"/>
                   <video v-if="previewingId === video.id && video.playUrl" :ref="el => setPreviewRef(video.id, el)" class="library-preview" :src="video.playUrl" muted loop playsinline preload="none" disablePictureInPicture></video>
+                  <hoverDanmaku v-if="previewingId === video.id" :list="danmakuList" :player="danmakuPlayer" :getCurrentTime="getDanmakuTime" :openFlag="true" />
                 </a>
                 <button v-else-if="managing" type="button" class="select-cover" :aria-label="`${selected.includes(video.id) ? '取消选择' : '选择'} ${video.title}`"
                   :aria-pressed="selected.includes(video.id)" :disabled="busy" tabindex="-1">
@@ -135,9 +136,20 @@ import { useGlobalStore } from '@/store/store';
 import loadingIndicator from './loadingIndicator.vue';
 import UserHoverCard from './UserHoverCard.vue';
 import ContentMoreMenu from './ContentMoreMenu.vue';
+import hoverDanmaku from '@/utils/hoverDanmaku.vue';
+import { useHoverDanmaku } from '@/composables/useHoverDanmaku';
 
 const props = defineProps({ kind: { type: String, required: true } });
 const store = useGlobalStore();
+const danmaku = useHoverDanmaku();
+const danmakuList = danmaku.list;
+const danmakuPlayer = danmaku.player;
+const getDanmakuTime = danmaku.getCurrentTime;
+const loadDanmaku = danmaku.load;
+const startDanmakuClock = danmaku.startClock;
+const stopDanmakuClock = danmaku.stopClock;
+const resetDanmaku = danmaku.reset;
+const attachDanmaku = danmaku.attach;
 const libraryRef = ref(null);
 const isHistory = computed(() => props.kind === 'history');
 const title = computed(() => isHistory.value ? '历史记录' : '稍后再看');
@@ -234,12 +246,20 @@ function onEnter(video) {
     previewingId.value = video.id;
     nextTick(() => {
       const el = previewEls.get(video.id);
-      if (el) el.play().catch(() => {});
+      if (el) {
+        try { el.currentTime = 0; } catch (e) {}
+        attachDanmaku(el);
+        loadDanmaku(video.id);
+        startDanmakuClock();
+        el.play().catch(() => {});
+      }
     });
   }, 400);
 }
 function onLeave(video) {
   clearTimeout(hoverTimer);
+  stopDanmakuClock();
+  resetDanmaku();
   const el = previewEls.get(video.id);
   if (el) {
     el.pause();

@@ -27,8 +27,11 @@
         :preview-src-list="dynamic.imageList" preview-teleported fit="cover"/>
     </div>
     <a v-if="dynamic.videoId" class="post-video" :href="'./video?videoId=BV' + dynamic.videoId" target="_blank" rel="noopener noreferrer" @mouseenter="onEnter" @mouseleave="onLeave">
-      <img v-show="!previewing" :src="dynamic.videoCover || '/img/cover-fallback.png'" alt="">
-      <video v-if="previewing && dynamic.playUrl" ref="previewEl" class="post-video-preview" :src="dynamic.playUrl" muted loop playsinline preload="none" disablePictureInPicture></video>
+      <div class="post-video-cover">
+        <img v-show="!previewing" :src="dynamic.videoCover || '/img/cover-fallback.png'" alt="">
+        <video v-if="previewing && dynamic.playUrl" ref="previewEl" class="post-video-preview" :src="dynamic.playUrl" muted loop playsinline preload="none" disablePictureInPicture></video>
+        <hoverDanmaku v-if="previewing" :list="danmakuList" :player="danmakuPlayer" :getCurrentTime="getDanmakuTime" :openFlag="true" />
+      </div>
       <div class="post-video-info">
         <span class="post-video-title">{{ dynamic.videoTitle }}</span>
         <p v-if="dynamic.videoDescription?.trim()" class="post-video-description">{{ dynamic.videoDescription }}</p>
@@ -84,6 +87,8 @@ import dynamicShare from '@/utils/dynamicShare.vue';
 import ContentMoreMenu from '@/components/ContentMoreMenu.vue';
 import UserHoverCard from '@/components/UserHoverCard.vue';
 import postComments from '@/dynamic/postComments.vue';
+import hoverDanmaku from '@/utils/hoverDanmaku.vue';
+import { useHoverDanmaku } from '@/composables/useHoverDanmaku';
 import { useGlobalStore } from '@/store/store';
 import { post } from '@/services/http';
 
@@ -151,13 +156,28 @@ const saving = ref(false);
 const watchLater = ref(!!props.dynamic.watchLater);
 const previewing = ref(false);
 const previewEl = ref(null);
+const danmaku = useHoverDanmaku();
+const danmakuList = danmaku.list;
+const danmakuPlayer = danmaku.player;
+const getDanmakuTime = danmaku.getCurrentTime;
+const loadDanmaku = danmaku.load;
+const startDanmakuClock = danmaku.startClock;
+const stopDanmakuClock = danmaku.stopClock;
+const resetDanmaku = danmaku.reset;
+const attachDanmaku = danmaku.attach;
 let hoverTimer = null;
 watch(() => [props.dynamic.id, props.dynamic.watchLater], () => { watchLater.value = !!props.dynamic.watchLater; });
 watch(previewing, (val) => {
   if (val) {
     nextTick(() => {
       const el = previewEl.value;
-      if (el) el.play().catch(() => {});
+      if (el) {
+        try { el.currentTime = 0; } catch (e) {}
+        attachDanmaku(el);
+        loadDanmaku(props.dynamic.videoId);
+        startDanmakuClock();
+        el.play().catch(() => {});
+      }
     });
   }
 });
@@ -183,6 +203,8 @@ function onEnter() {
 }
 function onLeave() {
   clearTimeout(hoverTimer);
+  stopDanmakuClock();
+  resetDanmaku();
   const el = previewEl.value;
   if (el) {
     el.pause();
@@ -247,8 +269,10 @@ async function remove() {
 .images .el-image { min-width: 0; width: 100%; aspect-ratio: 1; border-radius: 10px; }
 .images .el-image:only-child { grid-column: 1 / -1; max-width: 440px; aspect-ratio: 4 / 3; }
 .post-video { box-sizing: border-box; display: grid; grid-template-columns: min(40%, 180px) minmax(0, 1fr); align-items: stretch; gap: 16px; width: 100%; min-width: 0; margin: 16px 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--fill-soft); color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.7; text-decoration: none; }
+.post-video-cover { position: relative; align-self: start; width: 100%; aspect-ratio: 16 / 10; }
 .post-video > img { align-self: start; width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 8px; object-fit: cover; }
-.post-video-preview { align-self: start; width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 8px; object-fit: cover; }
+.post-video-cover > img, .post-video-cover > video { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 8px; object-fit: cover; }
+.post-video-preview { display: block; }
 .post-video-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 0; overflow: hidden; overflow-wrap: anywhere; }
 .post-video-title { display: -webkit-box; flex: none; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 20px; }
 .post-video-description { display: -webkit-box; flex: none; margin: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; color: var(--ink-2); font-size: 12px; font-weight: 400; line-height: 20px; white-space: pre-line; }

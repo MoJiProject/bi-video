@@ -64,6 +64,9 @@
                         muted
                         loop
                 ></video>
+                <div v-if="currentHoverId === video.videoId + 'auto1' && isPlaying" class="hover-danmaku-overlay">
+                  <hoverDanmaku :list="danmakuList" :getCurrentTime="getDanmakuTime" :player="danmakuPlayer" :openFlag="true" />
+                </div>
                 <span class="auto-play-video-item-title">{{ video.videoTitle }}</span>
                </span>
            </div>
@@ -98,6 +101,9 @@
                         muted
                         loop
                 ></video>
+                <div v-if="currentHoverId === video.videoId + 'auto2' && isPlaying" class="hover-danmaku-overlay">
+                  <hoverDanmaku :list="danmakuList" :getCurrentTime="getDanmakuTime" :player="danmakuPlayer" :openFlag="true" />
+                </div>
                 <span class="auto-play-video-item-title">{{ video.videoTitle }}</span>
                </span>
            </div>
@@ -114,6 +120,8 @@ import { useGlobalStore } from "../store/store";
 import videoShareC from '../utils/videoShare.vue';
 import { navigateToVideo } from '../services/watchTogetherBridge';
 import { videoMessage as ElMessage } from "../utils/videoMessage";
+import hoverDanmaku from '../utils/hoverDanmaku.vue';
+import { useHoverDanmaku } from '../composables/useHoverDanmaku';
 export default {
     name: "autoPlayVideo",
     props:{
@@ -135,6 +143,7 @@ export default {
       videoShareC,
        UserHoverCard,
        FollowIcon,
+       hoverDanmaku,
      },
     setup(props){
 
@@ -147,6 +156,18 @@ export default {
         const shareTrigger=ref(null);
         const sharePopupStyle=ref({});
         let delayShareTime = null;
+        
+        const danmaku = useHoverDanmaku();
+        const danmakuList = danmaku.list;
+        const danmakuPlayer = danmaku.player;
+        const getDanmakuTime = danmaku.getCurrentTime;
+        const loadDanmaku = danmaku.load;
+        const startDanmakuClock = danmaku.startClock;
+        const stopDanmakuClock = danmaku.stopClock;
+        const resetDanmaku = danmaku.reset;
+        const attachDanmaku = danmaku.attach;
+        const currentHoverId = ref(null);
+        const isPlaying = ref(false);
 
         function updateSharePopupPosition(){
             if(propss.intoVideoAllDisplayIngFlag || !shareTrigger.value) return;
@@ -211,8 +232,10 @@ export default {
                 if(response.data.code===1)
                {
                 videoList.length=0;
-                 Object.assign(videoList,response.data.data);
-                 store.setAutoVideoList(response.data.data);
+                  Object.assign(videoList,response.data.data);
+                  store.setAutoVideoList(response.data.data);
+                  currentHoverId.value = null;
+                  stopDanmakuClock();
                }                
             } catch (error) {
                 
@@ -297,6 +320,11 @@ export default {
         }
 
         function videoMouseover(id) {
+            currentHoverId.value = id;
+            const _vp = document.getElementById(id);
+            isPlaying.value = !!(_vp && !_vp.paused);
+            const vid = parseInt(String(id).replace(/auto[12]/, ''));
+            loadDanmaku(vid);
             // 清除之前的定时器，防止重复触发
             if (videoAutoPlayTIme[id]) {
                 clearTimeout(videoAutoPlayTIme[id]);
@@ -313,24 +341,36 @@ export default {
                         video.src = row.source === 1 ? row.remoteUrl : row.playUrl;
                     } catch { return; }
                 }
-                if(video)
-                if (video.paused) {  // 只有在视频处于暂停状态时才播放
-                    video.play().catch(function() {
-                    });
+                if(video) {
+                  try { video.currentTime = 0; } catch (e) {}
+                  attachDanmaku(video);
+                  startDanmakuClock();
+                  if (video.paused) {
+                    video.play().catch(function() {}).then(() => { startDanmakuClock(); isPlaying.value = true; });
+                  } else {
+                    startDanmakuClock();
+                    isPlaying.value = true;
+                  }
                 }
             }, 700);  // 1秒后播放视频
         }
 
         function videoMouseleave(id) {
+            currentHoverId.value = null;
+            isPlaying.value = false;
             // 清除之前的视频播放定时器
             clearTimeout(videoAutoPlayTIme[id]);
             videoAutoPlayTIme[id] = null;
 
             const video = document.getElementById(id);
-            if(video)
-            if (!video.paused) {  // 只有在视频播放时才暂停
+            if(video) {
+              if (!video.paused) {
                 video.pause();
+              }
+              try { video.currentTime = 0; } catch (e) {}
             }
+            stopDanmakuClock();
+            resetDanmaku();
         }
 
         let getVideoPageByVideoFlag=true;
@@ -342,6 +382,10 @@ export default {
             getVideoPageByVideo();
           }
         })
+
+        watch(() => store.selectUpVideo, () => {
+          getVideoPageByVideo();
+        }, { deep: true });
 
          //延时分享窗
         function shareHoverF(flag){
@@ -400,6 +444,11 @@ export default {
             cancelAutoPlayVideo,
             videoMouseover,
             videoMouseleave,
+            currentHoverId,
+            isPlaying,
+            danmakuList,
+            getDanmakuTime,
+            danmakuPlayer,
             shareHover,
             shareHoverF,
             shareTrigger,
@@ -971,4 +1020,11 @@ z-index: 10000;
   .auto-play-video-hover-trigger { position: absolute; top: -3px; left: 0; width: 130px; height: 30px; z-index: 2; }
   .auto-play-video-header:has(.auto-play-video-hover-trigger:hover) .auto-play-video-username { color: #6af5de; transition: all 0.3s ease; }
   .auto-play-video-header:has(.auto-play-video-hover-trigger:hover) .auto-play-video-avatar { border: 2px solid #0FA68E; transition: all 0.3s ease; }
+  .hover-danmaku-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    overflow: hidden;
+  }
 </style>

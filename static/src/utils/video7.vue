@@ -9,6 +9,14 @@
          muted
          loop
        ></video>
+        <div v-if="isHovering && isPlaying" class="hover-danmaku-overlay">
+          <hoverDanmaku
+            :list="danmakuList"
+            :getCurrentTime="getDanmakuTime"
+            :player="danmakuPlayer"
+            :openFlag="true"
+          />
+        </div>
        <waitWatch2 @click.prevent class="wait-watch-c" :video="video"/>
        <div class="video-overlay"></div>
        <div v-if="video.createTime.includes('分钟前')||video.createTime.includes('小时前')" class="new-video">最新</div>
@@ -50,11 +58,14 @@
 </template>
 
 <script setup>
+import { ref } from 'vue';
+import hoverDanmaku from '@/utils/hoverDanmaku.vue';
+import { useHoverDanmaku } from '@/composables/useHoverDanmaku';
 import waitWatch2 from '@/utils/waitWatch2.vue';
 import { useGlobalStore } from "@/store/store";
 
 const store = useGlobalStore();
-defineProps({
+const props = defineProps({
  video: {
    type: Object,
    required: true,
@@ -65,33 +76,55 @@ defineProps({
  }
 });
 
+const danmaku = useHoverDanmaku();
+const danmakuList = danmaku.list;
+const danmakuPlayer = danmaku.player;
+const getDanmakuTime = danmaku.getCurrentTime;
+const loadDanmaku = danmaku.load;
+const startDanmakuClock = danmaku.startClock;
+const stopDanmakuClock = danmaku.stopClock;
+const resetDanmaku = danmaku.reset;
+const attachDanmaku = danmaku.attach;
+
+const isHovering = ref(false);
+const isPlaying = ref(false);
+
 let videoAutoPlayTIme = null;
 function videoMouseover(id) {
-// 清除之前的定时器，防止重复触发
-if (videoAutoPlayTIme) {
-   clearTimeout(videoAutoPlayTIme);
-}
-
-// 延迟播放视频
-videoAutoPlayTIme= setTimeout(() => {
-   const video = document.getElementById('contribute2'+id);
-   if(video)
-   if (video.paused) {  // 只有在视频处于暂停状态时才播放
-       video.play().catch(function() {
-       });
-   }
-}, 700);  // 1秒后播放视频
+  isHovering.value = true;
+  const _vp = document.getElementById('contribute' + id);
+  isPlaying.value = !!(_vp && !_vp.paused);
+  loadDanmaku(props.video.videoId);
+  if (videoAutoPlayTIme) {
+    clearTimeout(videoAutoPlayTIme);
+  }
+  videoAutoPlayTIme = setTimeout(() => {
+    const video = document.getElementById('contribute2'+id);
+    if (video) {
+      try { video.currentTime = 0; } catch (e) {}
+      attachDanmaku(video);
+      startDanmakuClock();
+      if (video.paused) {
+        video.play().catch(function() {}).then(() => { startDanmakuClock(); isPlaying.value = true; });
+      } else {
+        startDanmakuClock();
+        isPlaying.value = true;
+      }
+    }
+  }, 700);
 }
 
 function videoMouseleave(id) {
-   // 清除之前的视频播放定时器
-   clearTimeout(videoAutoPlayTIme);
-
-   const video = document.getElementById('contribute2'+id);
-   if(video)
-   if (!video.paused) {  // 只有在视频播放时才暂停
-       video.pause();
-   }
+  isHovering.value = false;
+  isPlaying.value = false;
+  clearTimeout(videoAutoPlayTIme);
+  const video = document.getElementById('contribute2'+id);
+  if (video) {
+    if (!video.paused) video.pause();
+    try { video.currentTime = 0; } catch (e) {}
+  }
+  stopDanmakuClock();
+  resetDanmaku();
 }
 
 function highlightText(title) {
@@ -309,4 +342,12 @@ return title.replace(regex, '<span class="highlight2">$1</span>');
    }
 }
 
+
+.hover-danmaku-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  overflow: hidden;
+}
 </style>

@@ -4,7 +4,7 @@
 <mapper namespace="com.qingmang.infrastructure.mapper.SearchQueryMapper">
 
     <select id="searchVideos" resultType="com.qingmang.interfaces.vo.VideoListItemVO">
-        SELECT v.id, v.title, v.cover_url, v.duration_seconds, v.published_at,
+        SELECT v.id, v.title, v.cover_url, v.play_url, v.duration_seconds, v.published_at,
                u.id AS owner_id, u.nickname AS owner_nickname, u.avatar_url AS owner_avatar,
                COALESCE(s.play_count, 0)     AS play_count,
                COALESCE(s.danmaku_count, 0)  AS danmaku_count,

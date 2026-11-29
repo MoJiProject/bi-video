@@ -10,10 +10,13 @@
           :id="video.videoId"
           preload="none"
           disablePictureInPicture
-          muted
-          loop
-          ></video>
-          <span class="autoPlayVideo2-videoTime">{{ video.videoTime }}</span>
+           muted
+           loop
+           ></video>
+           <div v-if="currentHoverId === video.videoId && isPlaying" class="hover-danmaku-overlay">
+             <hoverDanmaku :list="danmakuList" :getCurrentTime="getDanmakuTime" :player="danmakuPlayer" :openFlag="true" />
+           </div>
+           <span class="autoPlayVideo2-videoTime">{{ video.videoTime }}</span>
           <button type="button" class="auto-play-video-item-wait-watch" :class="{ 'is-done': video.waitWatch===1 }" :title="video.waitWatch===1?'已加入稍后观看':'加入稍后观看'" :aria-label="video.waitWatch===1?'移出稍后观看':'加入稍后观看'" :aria-pressed="video.waitWatch===1" @click.stop="waitWatch(video.videoId)">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path v-if="video.waitWatch===1" d="m6 12 4 4 8-8"/>
@@ -61,10 +64,13 @@
           :id="video.videoId"
           preload="none"
           disablePictureInPicture
-          muted
-          loop
-          ></video>
-          <span class="autoPlayVideo2-videoTime">{{ video.videoTime }}</span>
+           muted
+           loop
+           ></video>
+           <div v-if="currentHoverId === video.videoId && isPlaying" class="hover-danmaku-overlay">
+             <hoverDanmaku :list="danmakuList" :getCurrentTime="getDanmakuTime" :player="danmakuPlayer" :openFlag="true" />
+           </div>
+           <span class="autoPlayVideo2-videoTime">{{ video.videoTime }}</span>
           <button type="button" class="auto-play-video-item-wait-watch" :class="{ 'is-done': video.waitWatch===1 }" :title="video.waitWatch===1?'已加入稍后观看':'加入稍后观看'" :aria-label="video.waitWatch===1?'移出稍后观看':'加入稍后观看'" :aria-pressed="video.waitWatch===1" @click.stop="waitWatch(video.videoId)">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path v-if="video.waitWatch===1" d="m6 12 4 4 8-8"/>
@@ -114,14 +120,27 @@ import apiClient from "../api/video/detail";
 import {useGlobalStore} from "../store/store";
 import { navigateToVideo } from "../services/watchTogetherBridge";
 import { ElMessage } from "element-plus";
+import hoverDanmaku from '../utils/hoverDanmaku.vue';
+import { useHoverDanmaku } from '../composables/useHoverDanmaku';
 export default {
     name: "autoPlayVideo2",
-    components: { UserHoverCard },
+    components: { UserHoverCard, hoverDanmaku },
     setup(){
         const store = useGlobalStore();
         const setAutoPlayVideoList=ref(false);
         const showMoreVideoFlag=ref(false);
         let videoAutoPlayTIme={};
+        const danmaku = useHoverDanmaku();
+        const danmakuList = danmaku.list;
+        const danmakuPlayer = danmaku.player;
+        const getDanmakuTime = danmaku.getCurrentTime;
+        const loadDanmaku = danmaku.load;
+        const startDanmakuClock = danmaku.startClock;
+        const stopDanmakuClock = danmaku.stopClock;
+        const resetDanmaku = danmaku.reset;
+        const attachDanmaku = danmaku.attach;
+        const currentHoverId = ref(null);
+        const isPlaying = ref(false);
 
         onMounted(() => {
             setAutoPlayVideoList.value=JSON.parse(localStorage.getItem("autoPlayVideoList")) || false;
@@ -196,40 +215,56 @@ export default {
         }
 
         function videoMouseover(id) {
-    // 清除之前的定时器，防止重复触发
-    if (videoAutoPlayTIme[id]) {
-        clearTimeout(videoAutoPlayTIme[id]);
-    }
+            currentHoverId.value = id;
+            const _vp = document.getElementById(id);
+            isPlaying.value = !!(_vp && !_vp.paused);
+            loadDanmaku(parseInt(String(id)));
+            // 清除之前的定时器，防止重复触发
+            if (videoAutoPlayTIme[id]) {
+                clearTimeout(videoAutoPlayTIme[id]);
+            }
 
-    // 延迟播放视频
-    videoAutoPlayTIme[id] = setTimeout(async () => {
-        const video = document.getElementById(id);
-        if (video && !video.getAttribute("src")) {
-            try {
-                const result = await apiClient.get(`/video/${parseInt(id)}`);
-                if (!videoAutoPlayTIme[id]) return;
-                const row = result.data.data;
-                video.src = row.source === 1 ? row.remoteUrl : row.playUrl;
-            } catch { return; }
-        }
-        if(video)
-        if (video.paused) {  // 只有在视频处于暂停状态时才播放
-            video.play().catch(function() {
-            });
-        }
-    }, 700);  // 1秒后播放视频
+            // 延迟播放视频
+            videoAutoPlayTIme[id] = setTimeout(async () => {
+                const video = document.getElementById(id);
+                if (video && !video.getAttribute("src")) {
+                    try {
+                        const result = await apiClient.get(`/video/${parseInt(id)}`);
+                        if (!videoAutoPlayTIme[id]) return;
+                        const row = result.data.data;
+                        video.src = row.source === 1 ? row.remoteUrl : row.playUrl;
+                    } catch { return; }
+                }
+                if(video) {
+                  try { video.currentTime = 0; } catch (e) {}
+                  attachDanmaku(video);
+                  startDanmakuClock();
+                  if (video.paused) {
+                    video.play().catch(function() {}).then(() => { startDanmakuClock(); isPlaying.value = true; });
+                  } else {
+                    startDanmakuClock();
+                    isPlaying.value = true;
+                  }
+                }
+            }, 700);  // 1秒后播放视频
         }
 
         function videoMouseleave(id) {
+            currentHoverId.value = null;
+            isPlaying.value = false;
             // 清除之前的视频播放定时器
             clearTimeout(videoAutoPlayTIme[id]);
             videoAutoPlayTIme[id] = null;
 
             const video = document.getElementById(id);
-            if(video)
-            if (!video.paused) {  // 只有在视频播放时才暂停
+            if(video) {
+              if (!video.paused) {
                 video.pause();
+              }
+              try { video.currentTime = 0; } catch (e) {}
             }
+            stopDanmakuClock();
+            resetDanmaku();
         }
 
 //进入视频播放页面，房内则由一起看面板统一处理切换
@@ -255,6 +290,11 @@ export default {
          intoVideo,
          showMoreVideoFlag,
          openHome,
+         currentHoverId,
+         isPlaying,
+         danmakuList,
+         getDanmakuTime,
+         danmakuPlayer,
         }
     }
 
@@ -565,5 +605,12 @@ export default {
 .show-video-btn:hover{
     background-color: #E0E5E3;
     transition: all 0.3s ease;
+}
+.hover-danmaku-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  overflow: hidden;
 }
 </style>

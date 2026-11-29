@@ -26,7 +26,16 @@
         playsinline
         disablePictureInPicture
         ref="previewEl"
-      ></video>
+      >      ></video>
+
+      <div v-if="previewing && playing" class="hover-danmaku-overlay">
+        <hoverDanmaku
+          :list="danmakuList"
+          :getCurrentTime="getDanmakuTime"
+          :player="previewEl"
+          :openFlag="true"
+        />
+      </div>
 
       <span class="vcard-duration">{{ durationText }}</span>
       <span v-if="selectionMode" class="video-selection-indicator"
@@ -97,6 +106,8 @@
 
 <script setup>
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
+import hoverDanmaku from "@/utils/hoverDanmaku.vue";
+import { useHoverDanmaku } from "@/composables/useHoverDanmaku";
 import { useGlobalStore } from "../store/store";
 import UserHoverCard from "./UserHoverCard.vue";
 import { videoApi } from "../api/product";
@@ -113,7 +124,18 @@ const props = defineProps({
 const emit = defineEmits(["select"]);
 
 const store = useGlobalStore();
+const danmaku = useHoverDanmaku();
+const danmakuList = danmaku.list;
+const danmakuPlayer = danmaku.player;
+const getDanmakuTime = danmaku.getCurrentTime;
+const loadDanmaku = danmaku.load;
+const startDanmakuClock = danmaku.startClock;
+const stopDanmakuClock = danmaku.stopClock;
+const resetDanmaku = danmaku.reset;
+const attachDanmaku = danmaku.attach;
+
 const previewing = ref(false);
+const playing = ref(false);
 const previewEl = ref(null);
 const coverSrc = ref(props.video.coverUrl || "/img/cover-fallback.png");
 /** 待看清单状态本地维护：props 是只读的，操作成功后由自己更新 */
@@ -129,9 +151,17 @@ watch(previewing, (val) => {
     nextTick(() => {
       const el = previewEl.value;
       if (el) {
-        el.play().catch(() => {});
+        try { el.currentTime = 0; } catch (e) {}
+        attachDanmaku(el);
+        startDanmakuClock();
+        loadDanmaku(props.video.id);
+        el.play().catch(() => {}).then(() => { startDanmakuClock(); playing.value = true; });
       }
     });
+  } else {
+    playing.value = false;
+    stopDanmakuClock();
+    resetDanmaku();
   }
 });
 
@@ -180,9 +210,13 @@ function onEnter() {
 
 function onLeave() {
   clearTimeout(timer);
+  playing.value = false;
+  stopDanmakuClock();
+  resetDanmaku();
   const el = previewEl.value;
   if (el) {
-    el.pause();
+    try { el.pause(); } catch (e) {}
+    try { el.currentTime = 0; } catch (e) {}
     el.removeAttribute("src");
     el.load();
   }
@@ -441,4 +475,12 @@ async function toggleMark() {
   opacity: .8;
 }
   .user-hover { display: contents; }
+
+.hover-danmaku-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  overflow: hidden;
+}
 </style>
