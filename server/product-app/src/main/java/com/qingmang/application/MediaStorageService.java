@@ -21,7 +21,7 @@ import java.util.UUID;
 @Service
 public class MediaStorageService {
     private final Path root;
-    public MediaStorageService(@Value("${app.upload-dir:../static/public/upload}") String directory) {
+    public MediaStorageService(@Value("${file.upload.root:../static/public/upload}") String directory) {
         root = Path.of(directory).toAbsolutePath().normalize();
     }
 

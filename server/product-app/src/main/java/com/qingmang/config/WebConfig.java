@@ -12,7 +12,7 @@ import java.nio.file.Path;
 /** Web 层配置：跨域与登录拦截。 */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
-    @Value("${app.upload-dir:../static/public/upload}")
+    @Value("${file.upload.root:../static/public/upload}")
     private String uploadDirectory;
 
     @Override

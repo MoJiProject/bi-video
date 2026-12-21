@@ -1,34 +1,15 @@
 server:
   port: 8081
 
+# 公共配置，环境相关配置见 application-dev.yml / application-prod.yml
+# 启动时指定环境：--spring.profiles.active=prod
 spring:
+  profiles:
+    active: dev
   application:
     name: product-app
-  datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://127.0.0.1:3306/product?useUnicode=true&characterEncoding=UTF-8&connectionCollation=utf8mb4_unicode_ci&serverTimezone=Asia/Shanghai&rewriteBatchedStatements=true&allowPublicKeyRetrieval=true&useSSL=false
-    username: MoJi
-    password: 1535889816
-    type: com.alibaba.druid.pool.DruidDataSource
-    druid:
-      initial-size: 5
-      min-idle: 5
-      max-active: 30
-      max-wait: 5000
-      validation-query: SELECT 1
-      test-while-idle: true
-      keep-alive: true
-  data:
-    redis:
-      host: 127.0.0.1
-      port: 6379
-      password: 1234
-      database: 0
-      timeout: 3s
-      lettuce:
-        pool:
-          max-active: 16
-          max-idle: 8
+  main:
+    allow-circular-references: true
   jackson:
     default-property-inclusion: non_null
     time-zone: Asia/Shanghai
@@ -38,7 +19,14 @@ spring:
       max-file-size: 500MB
       max-request-size: 520MB
 
+api:
+  crypto:
+    key: bi-video-api-key-32-byte-value!!
+    iv: bi-video-api-iv!
+
 mybatis-plus:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.qingmang.domain
   configuration:
     map-underscore-to-camel-case: true
     cache-enabled: false
@@ -58,11 +46,18 @@ sa-token:
   timeout: 604800
   active-timeout: -1
   is-concurrent: true
-  is-share: false
+  is-share: true
   token-style: uuid
   is-log: false
 
+file:
+  upload:
+    # 磁盘剩余空间低于该值时禁止上传，支持 5GB / 5000MB / 5368709120
+    safety-capacity: 5GB
+
 logging:
+  file:
+    name: logs/product-app.log
   level:
     root: info
     com.qingmang: info

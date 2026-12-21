@@ -21,7 +21,7 @@ public class VideoChunkStorage {
     private final Path root;
     private final MediaStorageService media;
 
-    public VideoChunkStorage(@Value("${app.upload-dir:../static/public/upload}") String directory,
+    public VideoChunkStorage(@Value("${file.upload.root:../static/public/upload}") String directory,
                               MediaStorageService media) {
         root = Path.of(directory).toAbsolutePath().normalize().resolve(".chunks");
         this.media = media;
