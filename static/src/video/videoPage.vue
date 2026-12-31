@@ -96,11 +96,16 @@
             @timeupdate="updateProgress"
             @mousemove="videoMove"
             @canplay="onVideoCanPlay"
+            @error="onRemoteVideoError"
             @waiting="videoWaitingF"
             @canplaythrough="onCanPlayThrough"
             :poster="offlinePreviewEnabled ? SelectVideoByIdVo.upVideo.coverAddress : undefined"
             referrerpolicy="no-referrer"
             playsinline
+            webkit-playsinline
+            x5-playsinline
+            x5-video-player-type="h5-page"
+            x5-video-player-fullscreen="false"
             class="up-user-video-player"
           ></video>
           <div v-show="!intoVideoAllDisplayIngFlag" class="danmaku-overlay">
@@ -281,6 +286,9 @@
           </button>
           <div v-show="videoWaitingFlag" class="video-waiting">
             <div></div>
+          </div>
+          <div v-if="remoteVideoUnavailable" class="video-source-error" role="alert">
+            视频已经失效
           </div>
           <div
             ref="playerChrome"
@@ -2573,10 +2581,12 @@ export default {
          ? remoteVideoSrc.value
          : SelectVideoByIdVo.upVideo.videoAddress
      );
+     const remoteVideoUnavailable = ref(false);
      const detailHls = ref(null);
      watch(
        [playVideoSrc, upVideoPlayer],
        ([url, videoEl]) => {
+         remoteVideoUnavailable.value = false;
          if (detailHls.value) {
            detailHls.value.destroy();
            detailHls.value = null;
@@ -2591,6 +2601,12 @@ export default {
          if (String(url).toLowerCase().includes(".m3u8") && Hls.isSupported()) {
            const hls = new Hls();
            detailHls.value = hls;
+           hls.on(Hls.Events.ERROR, (_event, data) => {
+             if (data.fatal) {
+               hls.stopLoad();
+               onRemoteVideoError();
+             }
+           });
            hls.loadSource(url);
            hls.attachMedia(videoEl);
          } else {
@@ -4728,7 +4744,33 @@ export default {
 
     //视频加载
     let videoLoadFlag=false;
+    function onRemoteVideoError(){
+      if(!isRemoteVideo.value) return;
+      videoLoadFlag=true;
+      remoteVideoUnavailable.value=true;
+      videoWaitingFlag.value=false;
+      pausedOrPlayVideoFlag.value=false;
+
+      if(detailHls.value){
+        try {
+          detailHls.value.stopLoad();
+          detailHls.value.destroy();
+        } catch (error) {
+          void error;
+        }
+        detailHls.value=null;
+      }
+
+      const player=upVideoPlayer.value;
+      if(player){
+        try { player.pause(); } catch (error) { void error; }
+        player.removeAttribute("src");
+        try { player.load(); } catch (error) { void error; }
+      }
+    }
+
     function videoWaitingF(){
+      if(remoteVideoUnavailable.value) return;
       const player=upVideoPlayer.value;
       //readyState小于4说明还没缓冲完，允许显示加载中；
       //这里原先写成 !readyState===4 恒为false，导致videoLoadFlag永远解不掉
@@ -4742,6 +4784,7 @@ export default {
 
 //可以播放但没有加载完毕
     function onVideoCanPlay(){
+   if(remoteVideoUnavailable.value) return;
        //metadata已就绪，记录真实时长供进度条与时间显示使用
        if(upVideoPlayer.value&&Number.isFinite(upVideoPlayer.value.duration)&&upVideoPlayer.value.duration>0)
          videoDurationSeconds.value=upVideoPlayer.value.duration;
@@ -4750,6 +4793,7 @@ export default {
 
     //视频加载完毕
     function onCanPlayThrough(){
+      if(remoteVideoUnavailable.value) return;
       if(upVideoPlayer.value&&upVideoPlayer.value.readyState===4)
       {
         videoLoadFlag=true;
@@ -4986,6 +5030,8 @@ export default {
       shareHoverF2,
       openHome,
       videoWaitingFlag,
+      remoteVideoUnavailable,
+      onRemoteVideoError,
       onVideoCanPlay,
       videoWaitingF,
       onCanPlayThrough,
@@ -7613,6 +7659,22 @@ a:hover {
   }
 }
 
+.video-source-error{
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 20;
+  transform: translate(-50%, -50%);
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: rgba(28, 35, 33, 0.82);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 @keyframes bpx-animation-loading {
   0% {
     background-position: 0 0;
@@ -7772,6 +7834,11 @@ a:hover {
 .video-page .up-user-video-player {
   width: 100%;
   height: 100%;
+}
+
+.video-page .up-user-video-player::-webkit-media-controls,
+.video-page .up-user-video-player::-webkit-media-controls-enclosure {
+  display: none !important;
 }
 
 /* 浮层：相对 .video-stage 定位。

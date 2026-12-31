@@ -1,5 +1,6 @@
 package com.qingmang.config;
 
+import com.qingmang.common.constant.BizConstants;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.context.annotation.Bean;
@@ -11,6 +12,8 @@ import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSeriali
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
+import java.time.Duration;
+import java.util.HashMap;
 import java.util.Map;
 
 /** Redis 缓存。 */
@@ -18,23 +21,21 @@ import java.util.Map;
 @EnableCaching
 public class CacheConfig {
 
-    private static final String[] CACHES = {"category", "config", "hotKeyword"};
-
     @Bean
     public CacheManager cacheManager(RedisConnectionFactory factory) {
         RedisCacheConfiguration base = RedisCacheConfiguration.defaultCacheConfig()
                 .prefixCacheNameWith("product:")
-                .entryTtl(java.time.Duration.ofMinutes(10))
+                .entryTtl(Duration.ofMinutes(10))
                 .serializeKeysWith(RedisSerializationContext.SerializationPair
                         .fromSerializer(new StringRedisSerializer()))
                 .serializeValuesWith(RedisSerializationContext.SerializationPair
                         .fromSerializer(new GenericJackson2JsonRedisSerializer()))
                 .disableCachingNullValues();
 
-        Map<String, RedisCacheConfiguration> configs = new java.util.HashMap<>();
-        for (String name : CACHES) {
-            configs.put(name, base);
-        }
+        Map<String, RedisCacheConfiguration> configs = new HashMap<>();
+        configs.put("category", base);
+        configs.put("config", base);
+        configs.put("hotKeyword", base.entryTtl(Duration.ofSeconds(BizConstants.CACHE_TTL_HOT_KEYWORD)));
         return RedisCacheManager.builder(factory).withInitialCacheConfigurations(configs).build();
     }
 }

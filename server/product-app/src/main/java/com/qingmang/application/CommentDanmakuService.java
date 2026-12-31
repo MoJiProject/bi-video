@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.time.LocalDateTime;
+import java.util.stream.Collectors;
 import com.fasterxml.jackson.core.JsonProcessingException;
 
 @Service
@@ -95,14 +96,17 @@ public class CommentDanmakuService {
             roots = roots.subList(0, size);
         }
         if (!roots.isEmpty()) {
+            List<Long> rootIds = roots.stream()
+                    .filter(root -> root.getReplyCount() != null && root.getReplyCount() > 0)
+                    .map(CommentVO::getId)
+                    .toList();
+            Map<Long, List<CommentVO>> repliesByRoot = rootIds.isEmpty()
+                    ? Map.of()
+                    : queryMapper.selectReplies(rootIds, viewerId).stream()
+                            .collect(Collectors.groupingBy(CommentVO::getRootId));
             for (CommentVO root : roots) {
-                if (root.getReplyCount() == null || root.getReplyCount() == 0) {
-                    root.setReplies(List.of());
-                    continue;
-                }
-                List<CommentVO> replies = queryMapper.selectRepliesByRoot(root.getId(), 0, 11, viewerId);
-                boolean replyHasMore = replies.size() > 10;
-                if (replyHasMore) replies = replies.subList(0, 10);
+                List<CommentVO> replies = repliesByRoot.getOrDefault(root.getId(), List.of());
+                if (replies.size() > 10) replies = replies.subList(0, 10);
                 replies.forEach(this::parseImages);
                 root.setReplies(replies);
             }

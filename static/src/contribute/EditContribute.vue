@@ -368,7 +368,7 @@
             {{ tag }}
           </el-tag>
           <el-input
-            v-if="dynamicTags.length !== 5"
+            v-if="dynamicTags.length < MAX_TAGS"
             v-model="inputValue"
             @blur="handleInputConfirm"
             @keyup.enter="handleInputConfirm"
@@ -469,7 +469,7 @@ export default {
     const inputVisible = ref(false);
     const InputRef = ref(null);
     const dynamicTags = ref([]); // 使用 dynamicTags 初始化为空数组
-    const MAX_TAGS = 5; // 最大标签数量
+    const MAX_TAGS = 10; // 最大标签数量
     const fileListCover = ref([]);
     const fileListVideo = ref([]);
     const fileVideoname = ref("");
@@ -1497,7 +1497,7 @@ export default {
           dynamicTags.value.push(inputValue.value); // 将输入的标签赋值给 dynamicTags
         } else {
           ElMessage({
-            message: "标签不能超过5个",
+            message: `标签不能超过${MAX_TAGS}个`,
             type: "warning",
           });
         }
@@ -1669,6 +1669,7 @@ export default {
       selectedCity,
       selectedCountry,
       dynamicTags,
+      MAX_TAGS,
       inputVisible,
       InputRef,
       handleClose,

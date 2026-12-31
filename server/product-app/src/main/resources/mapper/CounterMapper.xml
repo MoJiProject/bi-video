@@ -3,6 +3,16 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.qingmang.infrastructure.mapper.CounterMapper">
 
+    <insert id="increaseVideoPlayCount">
+        INSERT INTO video_stats (video_id, play_count)
+        SELECT v.id, 1
+        FROM video v
+        JOIN `user` u ON u.id = v.owner_id AND u.deleted_at IS NULL
+        WHERE v.id = #{videoId}
+          AND v.deleted_at IS NULL
+        ON DUPLICATE KEY UPDATE play_count = video_stats.play_count + 1
+    </insert>
+
     <!--
       列名用 ${} 拼而不是 #{}：MyBatis 的 #{} 会把值当字符串参数，
       列名不能当参数传。调用方必须只传白名单里的列名（见 CounterMapper 注释）。

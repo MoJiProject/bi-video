@@ -436,7 +436,7 @@ export default {
   .system-aside {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 6px;
     width: 100%;
     min-height: 0;
@@ -444,11 +444,13 @@ export default {
     padding: 8px 12px;
     top: 0;
     z-index: 90;
-    overflow-x: visible;
+    overflow-x: auto;
     overflow-y: visible;
     overscroll-behavior-x: contain;
     border-bottom: 1px solid #e5e7eb;
+    scrollbar-width: none;
   }
+  .system-aside::-webkit-scrollbar { display: none; }
   .aside-title { display: none; }
   .menu-item {
     flex: 0 0 auto;

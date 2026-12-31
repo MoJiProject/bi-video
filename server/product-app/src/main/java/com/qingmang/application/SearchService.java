@@ -20,8 +20,8 @@ import java.util.List;
 /**
  * 搜索。
  *
- * <p>明细查 MySQL 全文索引，热榜走 Redis 缓存；
- * 关键词计数交给 {@link SearchRecorder}，因为缓存失效注解必须在代理上生效。</p>
+ * <p>明细查 MySQL 全文索引，热榜走 Redis 缓存；关键词计数交给独立的
+ * {@link SearchRecorder}，确保事务注解通过 Spring 代理生效。</p>
  */
 @Service
 public class SearchService {
@@ -55,7 +55,8 @@ public class SearchService {
         return ApiResponse.ok(PageResult.of(rows, hasMore ? -1 : rows.size(), q.getPageNum(), size));
     }
 
-    @Cacheable(cacheNames = "hotKeyword", key = "'top'")
+    @Cacheable(cacheNames = "hotKeyword",
+            key = "'top:' + T(java.lang.Math).min(T(java.lang.Math).max(#limit, 1), 50)")
     public List<KeywordVO> hot(int limit) {
         return queryMapper.hotKeywords(Math.min(Math.max(limit, 1), 50));
     }

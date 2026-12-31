@@ -740,6 +740,23 @@ a{
 .at-content, .love-content, .reply-content, .message-user-list, .message-content-container { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 @media (max-width: 768px) { body { min-width: 0 !important; } html { -webkit-text-size-adjust: 100%; } }
 
+/* 移动端点击元素时不显示系统蓝色高亮框；
+   保留 :focus-visible，键盘导航时仍可看到清晰的焦点提示。 */
+@media (hover: none), (pointer: coarse) {
+  html,
+  body,
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  a,
+  button,
+  [role="button"],
+  [tabindex]:focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
 /* 计数变化动画：点赞数/分享数等数字更新时的缩放闪烁效果 */
 @keyframes count-pop { 0% { transform: scale(1.4); color: var(--brand-hover); } 100% { transform: scale(1); } }
 .count-pop-enter-active { animation: count-pop .25s ease; }

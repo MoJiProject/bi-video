@@ -46,7 +46,7 @@ public class PublishingService {
         auth.requireActiveUser(actor);
         Map<String, Object> before = edit ? owned(actor, req.getId()) : null;
         if (tags == null) tags = List.of();
-        if (tags.size() > 5 ||
+        if (tags.size() > 10 ||
                 tags.stream().anyMatch(t -> t == null || t.isBlank() || t.length() > 50 || t.contains(",")))
             throw new BizException(ErrorCode.PARAM_INVALID, "请填写有效的视频标签");
         String category = switch (req.getSubZoneKey()) {
@@ -318,36 +318,63 @@ public class PublishingService {
         return lower.matches(".*\\.(m3u8|mp4|webm|flv|mov|mkv|m4v|m3u)(\\?.*)?$");
     }
 
-    private static void collectFromHtml(String body, String baseUrl, Set<String> seen) {
+    static void collectFromHtml(String body, String baseUrl, Set<String> seen) {
+        String normalizedBody = decodeEmbeddedUrl(body);
+        //video/source 标签
+        java.util.regex.Matcher vm = java.util.regex.Pattern.compile(
+                "<(?:video|source)\\b[^>]*?\\bsrc\\s*=\\s*(?:['\"]([^'\"]+)['\"]|([^\\s>]+))",
+                java.util.regex.Pattern.CASE_INSENSITIVE).matcher(normalizedBody);
+        while (vm.find()) addCandidate(seen, firstGroup(vm, 1, 2), baseUrl);
+        //srcset 中可能同时包含多个候选源
+        java.util.regex.Matcher sm = java.util.regex.Pattern.compile(
+                "\\bsrcset\\s*=\\s*['\"]([^'\"]+)['\"]", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(normalizedBody);
+        while (sm.find()) {
+            for (String item : sm.group(1).split(",")) {
+                String[] parts = item.trim().split("\\s+", 2);
+                if (parts.length > 0) addCandidate(seen, parts[0], baseUrl);
+            }
+        }
         //meta 标签中的视频地址
-        for (String attr : new String[]{"og:video", "og:video:url", "og:video:secure_url", "twitter:player:stream"}) {
+        for (String attr : new String[]{"og:video", "og:video:url", "og:video:secure_url", "twitter:player:stream",
+                "twitter:player:stream:content_type"}) {
             java.util.regex.Matcher m = java.util.regex.Pattern.compile(
                     "<meta[^>]+(?:property|name)\\s*=\\s*['\"]" + java.util.regex.Pattern.quote(attr) + "['\"][^>]*content\\s*=\\s*['\"]([^'\"]+)['\"]",
-                    java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);
+                    java.util.regex.Pattern.CASE_INSENSITIVE).matcher(normalizedBody);
             while (m.find()) addCandidate(seen, m.group(1), baseUrl);
             java.util.regex.Matcher m2 = java.util.regex.Pattern.compile(
                     "<meta[^>]+content\\s*=\\s*['\"]([^'\"]+)['\"][^>]*(?:property|name)\\s*=\\s*['\"]" + java.util.regex.Pattern.quote(attr) + "['\"]",
-                    java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);
+                    java.util.regex.Pattern.CASE_INSENSITIVE).matcher(normalizedBody);
             while (m2.find()) addCandidate(seen, m2.group(1), baseUrl);
         }
-        //video/source 标签
-        java.util.regex.Matcher vm = java.util.regex.Pattern.compile(
-                "<(?:video|source)[^>]+src\\s*=\\s*['\"]([^'\"]+)['\"]", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);
-        while (vm.find()) addCandidate(seen, vm.group(1), baseUrl);
-        //data-src / data-url
+        //播放器延迟加载属性
         java.util.regex.Matcher dm = java.util.regex.Pattern.compile(
-                "data-(?:src|url|video)\\s*=\\s*['\"]([^'\"]+)['\"]", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);
-        while (dm.find()) addCandidate(seen, dm.group(1), baseUrl);
-        //JSON 字段
+                "\\bdata-(?:src|url|video|play)\\s*=\\s*(?:['\"]([^'\"]+)['\"]|([^\\s>]+))",
+                java.util.regex.Pattern.CASE_INSENSITIVE).matcher(normalizedBody);
+        while (dm.find()) addCandidate(seen, firstGroup(dm, 1, 2), baseUrl);
+        //JSON / JavaScript 播放器配置及 VideoObject 的直链字段
         java.util.regex.Matcher jm = java.util.regex.Pattern.compile(
-                "\"(?:url|src|playUrl|videoUrl|video_url|source|file|mp4|m3u8)\"\\s*:\\s*\"([^\"]+)\"",
-                java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);
+                "['\"](?:contentUrl|playUrl|play_url|videoUrl|video_url|srcUrl|src_url|fileUrl|file_url|"
+                        + "currentSrc|url|src|source|file|mp4|m3u8)['\"]\\s*:\\s*['\"]([^'\"]+)['\"]",
+                java.util.regex.Pattern.CASE_INSENSITIVE).matcher(normalizedBody);
         while (jm.find()) addCandidate(seen, jm.group(1), baseUrl);
         //直接出现的视频链接
         java.util.regex.Matcher um = java.util.regex.Pattern.compile(
-                "https?://[^'\"<>\\s]+?\\.(?:m3u8|mp4|webm|flv|mov|mkv|m4v|m3u)(?:\\?[^'\"<>\\s]*)?",
-                java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);
+                "https?://[^'\"<>\\s`]+?\\.(?:m3u8|mp4|webm|flv|mov|mkv|m4v|m3u)(?:[?#][^'\"<>\\s`)]+)?",
+                java.util.regex.Pattern.CASE_INSENSITIVE).matcher(normalizedBody);
         while (um.find()) addCandidate(seen, um.group(0), baseUrl);
+    }
+
+    private static String firstGroup(java.util.regex.Matcher matcher, int first, int second) {
+        return matcher.group(first) != null ? matcher.group(first) : matcher.group(second);
+    }
+
+    private static String decodeEmbeddedUrl(String value) {
+        return value.replace("\\/", "/")
+                .replaceAll("(?i)\\\\u002f", "/")
+                .replaceAll("(?i)\\\\u0026", "&")
+                .replaceAll("(?i)\\\\x2f", "/")
+                .replaceAll("(?i)\\\\x26", "&")
+                .replaceAll("(?i)&amp;|&#38;|&#x26;", "&");
     }
 
     private static String extractVideoId(String url) {
@@ -371,7 +398,7 @@ public class PublishingService {
     }
     private static void addCandidate(Set<String> seen, String raw, String baseUrl) {
         if (raw == null) return;
-        String v = raw.trim().replace("\\/", "/").replace("\\u0026", "&");
+        String v = decodeEmbeddedUrl(raw).trim();
         if (v.isEmpty() || v.startsWith("data:") || v.startsWith("blob:")) return;
         if (v.startsWith("//")) v = "https:" + v;
         if (!v.toLowerCase(Locale.ROOT).startsWith("http://") && !v.toLowerCase(Locale.ROOT).startsWith("https://")) {

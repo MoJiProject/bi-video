@@ -14,7 +14,7 @@ public interface InteractionQueryMapper {
     /**
      * 一级评论列表。
      *
-     * <p>回复不在这里查：拿到这一页的 rootId 之后用 {@link #selectReplies} 一次 IN 全部取回，
+     * <p>回复不在这里查：拿到这一页的 rootId 之后由 {@link #selectReplies} 批量取回，
      * 避免「列表 N 条 + 每条再查一次回复」的 N+1。</p>
      */
     List<CommentVO> selectComments(@Param("videoId") Long videoId,

@@ -12,7 +12,10 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface CounterMapper {
 
-    /** video_stats 某列 +1；行不存在时先补一行。 */
+    /** 校验视频及作者仍有效，并在单条语句中原子增加播放量。 */
+    int increaseVideoPlayCount(@Param("videoId") Long videoId);
+
+    /** 对已有的 video_stats 行原子增加指定计数。 */
     int increaseVideoStat(@Param("videoId") Long videoId, @Param("column") String column,
                           @Param("delta") int delta);
 

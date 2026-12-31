@@ -105,7 +105,7 @@
               :show-arrow="false"
             >
               <span class="ai">
-                <img src="/img/点赞.png" /><span>{{ video.likeNumber }}</span>
+                <img src="/img/点赞.png" style="height: 10px"/><span>{{ video.likeNumber }}</span>
               </span>
             </el-tooltip>
             <el-tooltip
@@ -142,7 +142,7 @@
               :show-arrow="false"
             >
               <span class="ai">
-                <img src="/img/真收藏.png" /><span
+                <img src="/img/收藏.png" /><span
                   >{{ video.collectNumber }}
                 </span></span
               >

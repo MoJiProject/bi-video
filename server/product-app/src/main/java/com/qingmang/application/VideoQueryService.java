@@ -6,7 +6,6 @@ import com.qingmang.common.constant.BizConstants;
 import com.qingmang.common.enums.ReactionType;
 import com.qingmang.common.exception.BizException;
 import com.qingmang.common.exception.ErrorCode;
-import com.qingmang.domain.video.mapper.VideoStatsMapper;
 import com.qingmang.infrastructure.mapper.CounterMapper;
 import com.qingmang.infrastructure.mapper.VideoQueryMapper;
 import com.qingmang.interfaces.dto.VideoListQuery;
@@ -15,10 +14,8 @@ import com.qingmang.interfaces.vo.UserReactionVO;
 import com.qingmang.interfaces.vo.VideoDetailVO;
 import com.qingmang.interfaces.vo.VideoListItemVO;
 import com.qingmang.interfaces.vo.VideoPageVO;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -29,14 +26,10 @@ import java.util.Map;
 public class VideoQueryService {
 
     private final VideoQueryMapper queryMapper;
-    private final VideoStatsMapper statsMapper;
     private final CounterMapper counterMapper;
 
-    public VideoQueryService(VideoQueryMapper queryMapper,
-                             VideoStatsMapper statsMapper,
-                             CounterMapper counterMapper) {
+    public VideoQueryService(VideoQueryMapper queryMapper, CounterMapper counterMapper) {
         this.queryMapper = queryMapper;
-        this.statsMapper = statsMapper;
         this.counterMapper = counterMapper;
     }
 
@@ -106,21 +99,10 @@ public class VideoQueryService {
         return vo;
     }
 
-    /** 播放量 +1。用数据库自增而不是先查后写，少一次往返也不会并发覆盖。 */
-    @Transactional
+    /** 单条原子语句校验视频并增加播放量，避免播放上报时的多次数据库往返。 */
     public void increasePlayCount(Long videoId) {
-        ensureStats(videoId);
-        counterMapper.increaseVideoStat(videoId, "play_count", 1);
-    }
-
-    /** 保证统计行存在（老数据可能没有对应 stats 行）。 */
-    public void ensureStats(Long videoId) {
-        Long c = statsMapper.selectCount(Wrappers.<com.qingmang.domain.video.VideoStats>lambdaQuery()
-                .eq(com.qingmang.domain.video.VideoStats::getVideoId, videoId));
-        if (c == null || c == 0) {
-            com.qingmang.domain.video.VideoStats s = new com.qingmang.domain.video.VideoStats();
-            s.setVideoId(videoId);
-            statsMapper.insert(s);
+        if (counterMapper.increaseVideoPlayCount(videoId) == 0) {
+            throw new BizException(ErrorCode.VIDEO_NOT_FOUND);
         }
     }
 }

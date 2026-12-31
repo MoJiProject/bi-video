@@ -317,6 +317,19 @@ $sys-success: #67c23a;
   }
   .sys-filter {
     gap: 8px;
+    align-items: stretch;
+
+    :deep(.el-input),
+    :deep(.el-select) {
+      flex: 1 1 100%;
+      width: 100% !important;
+    }
+
+    :deep(.el-button) {
+      flex: 1 1 calc(50% - 4px);
+      min-height: 40px;
+      margin: 0;
+    }
   }
   .sys-table {
     :deep(.el-table__cell.is-fixed-column--right),

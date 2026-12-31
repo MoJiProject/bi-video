@@ -240,6 +240,8 @@ CREATE TABLE `comment`
     PRIMARY KEY (`id`),
     KEY `idx_comment_video_time` (`video_id`, `status`, `created_at`),
     KEY `idx_comment_post_time` (`post_id`, `status`, `created_at`),
+    KEY `idx_comment_video_count` (`video_id`, `status`, `deleted_at`),
+    KEY `idx_comment_post_count` (`post_id`, `status`, `deleted_at`),
     KEY `idx_comment_root` (`root_id`, `created_at`),
     KEY `idx_comment_author` (`author_id`, `created_at`),
     CONSTRAINT `fk_comment_author` FOREIGN KEY (`author_id`) REFERENCES `user` (`id`) ON DELETE CASCADE,

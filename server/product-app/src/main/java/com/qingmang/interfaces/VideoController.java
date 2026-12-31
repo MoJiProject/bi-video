@@ -50,7 +50,6 @@ public class VideoController {
 
     @PostMapping("/{videoId}/play")
     public ApiResponse<Void> play(@PathVariable Long videoId) {
-        videoQueryService.detail(videoId, AuthContext.currentUserIdOrNull());
         videoQueryService.increasePlayCount(videoId);
         return ApiResponse.ok();
     }

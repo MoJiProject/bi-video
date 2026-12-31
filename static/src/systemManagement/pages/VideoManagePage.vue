@@ -659,6 +659,28 @@ export default {
   color: white;
 }
 
+@media (max-width: 640px) {
+  .tab-bar {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    gap: 8px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .tab-bar::-webkit-scrollbar { display: none; }
+
+  .tab-item {
+    min-height: 42px;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    padding: 8px 12px;
+  }
+
+  .tab-count { min-width: 18px; }
+}
+
 /* ============ 视频条目 ============ */
 .cover {
   width: 92px;
