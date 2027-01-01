@@ -812,3 +812,15 @@ a{
   0%   { background-position: 180% 0, 0 0; }
   100% { background-position: -80% 0, 0 0;  }
 }
+
+/* Hide inner scrollbars while keeping their existing scroll behavior. */
+body * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+body *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
