@@ -29,7 +29,7 @@ defineProps({ banners: { type: Array, required: true } });
   right: 0;
   bottom: 0;
   left: 0;
-  padding: 32px var(--page-pad) 36px;
+  padding: 22px var(--page-pad) 26px;
   background: linear-gradient(transparent, rgba(0, 0, 0, .75));
   font-size: 16px;
   line-height: 1.6;

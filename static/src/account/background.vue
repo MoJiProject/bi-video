@@ -22,10 +22,11 @@
                 :step="1"
                 :disabled="!backgroundAddress"
             />
-            <div class="crop-tip">图片过高时会裁成6.4:1，拖动可选择保留原图的上/中/下部分</div>
+            <div class="crop-tip">固定裁剪为6.4:1；原图宽高比需至少2.56:1，确保保留高度不少于40%。拖动可选择保留原图的上/中/下部分</div>
             <div v-show="previewSize" class="crop-tip">裁剪后约 {{ previewSize }}，超出10M将上传失败</div>
         </div>
-        <div class="info">请选择图片上传：图片将自动裁剪为6.4:1横幅比例，支持JPG、PNG等格式，图片需小于10M</div>        <div v-show="!backgroundAddress" class="change-background" @click="openFile">更换背景</div>
+        <div class="info">请选择图片上传：图片将自动裁剪为6.4:1横幅比例，原图宽高比需至少2.56:1，以保留原图至少40%的高度；支持JPG、PNG等格式，图片需小于10M</div>
+        <div v-show="!backgroundAddress" class="change-background" @click="openFile">更换背景</div>
         <div v-show="backgroundAddress" class="change-background" @click="updateBackground">更新</div>
         <input ref="fileInput" type="file" style="display: none;" @change="changeBackground"  accept="image/jpeg,image/png,image/webp">
     </div>
@@ -45,6 +46,8 @@ const loading = ref(false);
 
 //背景图目标比例，与默认图 主页背景图.webp 保持一致
 const TARGET_RATIO = 6.4;
+const MIN_VISIBLE_HEIGHT_RATIO = 0.4;
+const MIN_SOURCE_RATIO = TARGET_RATIO * MIN_VISIBLE_HEIGHT_RATIO;
 //输出宽度，高于实际显示尺寸(约1010px)，为高DPI屏幕留出余量
 const TARGET_WIDTH = 1920;
 //裁剪框纵向位置，0=贴图顶 50=居中 100=贴图底
@@ -161,6 +164,10 @@ function changeBackground(event) {
     reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
+            if (img.naturalWidth / img.naturalHeight < MIN_SOURCE_RATIO) {
+                ElMessage.warning('背景图片宽高比需至少为2.56:1');
+                return;
+            }
             originImage.value = img;
             refreshCrop();
         };

@@ -292,7 +292,7 @@ watch(()=>store.homeUserInformation.id,()=>{
 .home-head {
 top: 0px;
 width: 100%;
-height: calc(var(--head-h) + 152px);
+height: calc(var(--head-h) + 176px);
 background-size: cover;
 background-position: 50% 50%;
 background-repeat: no-repeat;
@@ -617,7 +617,7 @@ z-index: 999;
 
 @media (max-width: 900px) {
     .home-head:has(.control-container) {
-        height: calc(var(--head-h) + 216px);
+        height: calc(var(--head-h) + 240px);
         .user-info { right: var(--page-pad); bottom: 76px; }
     }
     .home-head .control-container {

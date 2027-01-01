@@ -294,7 +294,7 @@ onUnmounted(() => {
 
 .hero.has-banner {
   min-height: 0;
-  aspect-ratio: 24 / 5;
+  aspect-ratio: 6 / 1;
 }
 
 .hero::after {

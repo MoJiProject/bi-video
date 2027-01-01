@@ -64,7 +64,7 @@
               <el-button v-if="form.imageUrl" :disabled="uploading || submitting || cropDialogVisible || !!pendingUploadOptions"
                 @click="openExistingImageCrop">裁剪</el-button>
             </div>
-            <span class="field-tip">支持JPG、PNG、GIF，最大10MB；上传后可拖动图片选取首页显示范围（24:4），建议使用清晰的大图。GIF裁剪后会转为静态图片。</span>
+            <span class="field-tip">支持JPG、PNG、GIF，最大10MB；首页横幅比例为6:1，原图宽高比需至少3:1，裁剪后至少保留原图50%的高度。GIF裁剪后会转为静态图片。</span>
           </div>
         </el-form-item>
         <el-form-item label="内容（选填）">
@@ -90,7 +90,7 @@
       width="min(640px, calc(100vw - 24px))" align-center :close-on-click-modal="false"
       :show-close="!uploading" :close-on-press-escape="!uploading" @opened="initializeCropViewport"
       @closed="handleCropClosed">
-      <div class="crop-instructions">拖动图片调整显示位置，使用滑块缩放。框内区域会按首页横幅比例裁剪；GIF将转为静态图片。</div>
+      <div class="crop-instructions">拖动图片调整显示位置，使用滑块缩放。框内区域为首页横幅比例6:1，裁剪后至少保留原图50%的高度；GIF将转为静态图片。</div>
       <div ref="cropViewportRef" class="crop-viewport" @pointerdown="startCropDrag"
         @pointermove="moveCropDrag" @pointerup="endCropDrag" @pointercancel="endCropDrag">
         <img ref="cropImageRef" :src="cropImageSource" :style="cropImageStyle" alt="Banner裁剪预览" draggable="false" />
@@ -100,12 +100,15 @@
         <input class="crop-zoom-slider" type="range" min="1" :max="cropMaxZoom" step="0.01"
           :value="cropZoom" :disabled="cropMaxZoom <= 1" @input="setCropZoom(Number($event.target.value))" />
       </div>
-      <p v-if="!cropHasEnoughResolution" class="crop-warning">
+      <p v-if="!cropHasEnoughVisibleHeight" class="crop-warning">
+        裁剪范围必须保留原图至少50%的高度。
+      </p>
+      <p v-else-if="!cropHasEnoughResolution" class="crop-warning">
         图片分辨率不足以满足横幅清晰度要求，请选择更大分辨率的图片。
       </p>
       <template #footer>
         <el-button :disabled="uploading" @click="cropDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="uploading" :disabled="!cropHasEnoughResolution"
+        <el-button type="primary" :loading="uploading" :disabled="!canConfirmCrop"
           @click="confirmCrop">裁剪</el-button>
       </template>
     </el-dialog>
@@ -137,6 +140,8 @@ const cropImageRef = ref(null);
 const cropImageSource = ref("");
 const cropImageSize = reactive({ width: 0, height: 0 });
 const bannerAspectRatio = 6;
+const minVisibleHeightRatio = 0.5;
+const minSourceAspectRatio = bannerAspectRatio * minVisibleHeightRatio;
 const cropOutputWidth = 1920;
 const minCropWidth = 1280;
 const cropViewportWidth = ref(0);
@@ -181,15 +186,29 @@ const cropSourceRect = computed(() => {
 });
 const cropOutputHeight = cropOutputWidth / bannerAspectRatio;
 const minCropHeight = minCropWidth / bannerAspectRatio;
+const cropHasEnoughVisibleHeight = computed(() =>
+  cropImageSize.height > 0
+    && cropSourceRect.value.height >= cropImageSize.height * minVisibleHeightRatio,
+);
 const cropHasEnoughResolution = computed(() =>
   cropSourceRect.value.width >= minCropWidth && cropSourceRect.value.height >= minCropHeight,
+);
+const canConfirmCrop = computed(() =>
+  cropHasEnoughVisibleHeight.value && cropHasEnoughResolution.value,
 );
 const cropMaxZoom = computed(() => {
   if (!cropImageSize.width || !cropImageSize.height || !cropViewportWidth.value) return 1;
   const scale = cropScale.value;
   const widthAtMinimumZoom = cropViewportWidth.value / scale;
   const heightAtMinimumZoom = cropViewportHeight.value / scale;
-  return Math.max(1, Math.min(3, widthAtMinimumZoom / minCropWidth, heightAtMinimumZoom / minCropHeight));
+  const maxZoomForVisibleHeight = heightAtMinimumZoom
+    / (cropImageSize.height * minVisibleHeightRatio);
+  return Math.max(1, Math.min(
+    3,
+    widthAtMinimumZoom / minCropWidth,
+    heightAtMinimumZoom / minCropHeight,
+    maxZoomForVisibleHeight,
+  ));
 });
 const cropImageStyle = computed(() => ({
   left: `${cropOffset.x}px`,
@@ -302,6 +321,9 @@ async function loadCropImage(source) {
       image.onerror = () => reject(new Error("无法读取图片，请重新选择"));
       image.src = source;
     });
+    if (image.naturalWidth / image.naturalHeight < minSourceAspectRatio) {
+      throw new Error("原图过高，宽高比至少需要3:1");
+    }
     cropImageSize.width = image.naturalWidth;
     cropImageSize.height = image.naturalHeight;
     cropImageSource.value = source;
@@ -314,6 +336,11 @@ async function loadCropImage(source) {
     cleanupCrop();
     if (pendingUploadOptions) pendingUploadOptions.onError(error);
     pendingUploadOptions = null;
+    if (pendingOriginalFile && typeof URL !== "undefined" && pendingOriginalImageUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(pendingOriginalImageUrl);
+    }
+    pendingOriginalFile = null;
+    pendingOriginalImageUrl = "";
   }
 }
 
@@ -416,7 +443,7 @@ function handleCropClosed() {
 }
 
 async function confirmCrop() {
-  if (uploading.value || !cropImageSource.value || !cropHasEnoughResolution.value) return;
+  if (uploading.value || !cropImageSource.value || !canConfirmCrop.value) return;
   const options = pendingUploadOptions;
   uploading.value = true;
   try {
