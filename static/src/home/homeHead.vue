@@ -43,13 +43,16 @@
         <div v-if="(store.userId!==null&&store.userId!==userId)||store.userId===null" class="control-container">
             <div v-show="!store.homeUserInformation.isFollowFlag" class="follow" v-debounce @click="followF"><FollowIcon :size="14" />关注</div>
             <div v-show="store.homeUserInformation.isFollowFlag===1" class="delete-follow" v-debounce @click="unFollowF"><FollowIcon :followed="true" :size="16" />已关注</div>
-            <div class="send-message" v-debounce @click="addDialogueF">发消息</div>
+            <div class="send-message" v-debounce :aria-busy="messagingFlag" @click="addDialogueF">
+                {{ messagingFlag ? '正在打开…' : '发消息' }}
+            </div>
         </div>
    </div>
 </template>
 
 <script setup>
 import { nextTick, onMounted,onUnmounted,ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import mainhead from '@/components/mainHead.vue';
 import LevelBadge from '@/components/LevelBadge.vue';
 import GenderIcon from '@/components/GenderIcon.vue';
@@ -58,8 +61,10 @@ import {useGlobalStore} from "@/store/store";
 import { ElMessage } from "element-plus";
 import {getCollectsClassify} from "@/api/home/index";
 import { addFollow, deleteFollow, selectUserInfo, putUserInfo } from '../api/home/user';
+import { addDialogue } from '@/api/privateMessage';
 
 const store = useGlobalStore();
+const router = useRouter();
 const introduce = ref("");
 const introduceInput = ref(null);
 const introduceEditFlag = ref(false);
@@ -67,6 +72,7 @@ const homeMenu = parseInt(new URL(window.location).searchParams.get("homeMenu"))
 const urlUserId = parseInt(new URL(window.location).searchParams.get("userId")) || null;
 const userId = urlUserId || store.userId;
 const loginDialogVisibleFlag=ref(0);
+const messagingFlag = ref(false);
 const handleContextMenuPosition=ref({x:0,y:0});
 const handleContextMenuVisible=ref(false);
 
@@ -228,7 +234,22 @@ async function addDialogueF() {
         return;
     }
 
-    ElMessage.warning("私信功能暂未开放");
+    if (messagingFlag.value) return;
+    const dialogueId = Number(store.homeUserInformation.id);
+    if (!Number.isSafeInteger(dialogueId) || dialogueId <= 0) {
+        ElMessage.error("用户信息无效，无法发起私信");
+        return;
+    }
+
+    messagingFlag.value = true;
+    try {
+        await addDialogue(store.token, { dialogueId });
+        await router.push({ path: '/message', query: { dialogueId } });
+    } catch (error) {
+        ElMessage.error(error.message || "打开私信失败");
+    } finally {
+        messagingFlag.value = false;
+    }
 }
 
 //弹出修改背景菜单
