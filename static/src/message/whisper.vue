@@ -1368,6 +1368,7 @@ function restoreBodyOverflow() {
     position: relative;
     top: 10px;
     height: calc(100vh - 138px);
+    height: calc(100dvh - 138px);
     font-size: 12px;
     color: #666;
     background-color: var(--background-color);
@@ -2843,7 +2844,8 @@ function restoreBodyOverflow() {
 
     .body{
       height: calc(100vh - 198px);
-      min-height: 420px;
+      height: calc(100dvh - 198px);
+      min-height: 0;
       border-radius: 16px;
     }
 
@@ -2858,6 +2860,7 @@ function restoreBodyOverflow() {
     .body{
       flex-direction: column;
       height: calc(100vh - 188px);
+      height: calc(100dvh - 188px);
 
       .body-left{
         flex: 0 0 158px;

@@ -210,6 +210,7 @@
       min-width: 0;
       z-index: 40;
       max-height: calc(100vh - 152px);
+      max-height: calc(100dvh - 152px);
       overflow-y: auto;
 
       .head2,

@@ -936,7 +936,8 @@ function addImgFlagF(comment,flag){
 
     .reply-content{
       height: calc(100vh - 198px);
-      min-height: 420px;
+      height: calc(100dvh - 198px);
+      min-height: 0;
       border-radius: 16px;
     }
   }
