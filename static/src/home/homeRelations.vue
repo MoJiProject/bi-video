@@ -25,10 +25,12 @@
             <div class="profile">
               <UserHoverCard :user-id="Number(user.id) || 0" :avatar="user.avatarAddress || ''" :nickname="user.userName || ''" :avatar-size="24">
                 <template #reference>
-                  <a :href="'./home?userId=' + user.id" target="_blank" rel="noopener noreferrer" :title="user.userName">{{ user.userName }}</a>
+                  <a :href="'./home?userId=' + user.id" target="_blank" rel="noopener noreferrer" :title="user.userName"
+                    v-html="highlightText(user.userName, appliedKeyword)"></a>
                 </template>
               </UserHoverCard>
-              <p :title="user.introduce">{{ user.introduce || '还没有填写个人简介' }}</p>
+              <p :title="user.introduce || '还没有填写个人简介'"
+                v-html="highlightText(user.introduce || '还没有填写个人简介', appliedKeyword)"></p>
             </div>
             <div v-if="user.id !== store.userId" class="relation-actions">
               <el-button :loading="busyId === user.id" :disabled="busyId !== null || messagingId !== null" @click="setFollow(user)">
@@ -56,6 +58,7 @@ import { useGlobalStore } from '@/store/store';
 import { fansOrFollow, addFollow, deleteFollow, selectUserInfo } from '@/api/home/user';
 import { socialApi } from '@/api/product';
 import { addDialogue } from '@/api/privateMessage';
+import { highlightText } from '@/utils/searchHighlight';
 import loadingIndicator from '@/components/loadingIndicator.vue';
 import UserHoverCard from '@/components/UserHoverCard.vue';
 
