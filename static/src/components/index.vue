@@ -39,6 +39,41 @@
       </section>
     </div>
 
+    <section v-if="continueVideos.length" class="page continue-section" aria-labelledby="continue-heading">
+      <div class="continue-heading">
+        <h2 id="continue-heading">接着看</h2>
+        <a href="/history">全部历史 <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="continue-grid">
+        <a
+          v-for="video in continueVideos"
+          :key="video.id"
+          class="continue-card"
+          :href="`/video?videoId=BV${video.id}`"
+          :aria-label="`继续观看：${video.title}`"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <div class="continue-cover">
+            <img :src="video.coverUrl || '/img/cover-fallback.png'" :alt="video.title" loading="lazy" @error="onContinueCoverError" />
+            <span class="continue-label">继续播放</span>
+            <div
+              class="continue-progress"
+              role="progressbar"
+              :aria-label="`${video.title}播放进度`"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              :aria-valuenow="continueProgress(video)"
+            >
+              <span :style="{ width: `${continueProgress(video)}%` }"></span>
+            </div>
+          </div>
+          <strong class="continue-title">{{ video.title }}</strong>
+          <span class="continue-author">{{ video.ownerNickname || '未知创作者' }}</span>
+        </a>
+      </div>
+    </section>
+
     <!-- 分类导航：胶囊按可用宽度自动换行 -->
     <nav class="rail-wrap">
       <div class="rail page">
@@ -86,10 +121,11 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import head1 from "./mainHead.vue";
 import homeVideoCard from "./homeVideoCard.vue";
 import HomeBannerCarousel from "./HomeBannerCarousel.vue";
+import { selectHistoryList } from "../api/history";
 import { getHomeBanners } from "../api/banner";
 import { ElMessage } from "element-plus";
 import { videoApi, fetchPublishingCategories } from "../api/product";
@@ -111,7 +147,9 @@ const refreshing = ref(false);
 const sticky = ref(false);
 const feedRef = ref(null);
 const banners = ref([]);
+const continueVideos = ref([]);
 const sortMode = ref("hot");
+let continueRequestId = 0;
 
 async function loadBanners() {
   try {
@@ -127,6 +165,44 @@ async function loadCategories() {
   } catch (error) {
     ElMessage.error(error.message || "频道分区加载失败");
   }
+}
+
+async function loadContinueWatching() {
+  const requestId = ++continueRequestId;
+  const userId = store.userId;
+  if (!store.token || userId === null) {
+    continueVideos.value = [];
+    return;
+  }
+
+  continueVideos.value = [];
+  try {
+    const response = await selectHistoryList({ size: 20 });
+    if (requestId !== continueRequestId || userId !== store.userId) return;
+    const records = response?.data?.data?.records;
+    if (!Array.isArray(records)) throw new Error("继续观看数据格式异常");
+    continueVideos.value = records
+      .filter(video => {
+        const progress = Number(video.progressSeconds) || 0;
+        const duration = Number(video.durationSeconds) || 0;
+        return video.available !== false && progress > 0 && duration > progress;
+      })
+      .slice(0, 4);
+  } catch (error) {
+    if (requestId === continueRequestId && userId === store.userId)
+      ElMessage.error(error.message || "继续观看加载失败");
+  }
+}
+
+function continueProgress(video) {
+  const duration = Number(video.durationSeconds) || 0;
+  const progress = Number(video.progressSeconds) || 0;
+  return duration > 0 ? Math.min(100, Math.max(0, progress / duration * 100)) : 0;
+}
+
+function onContinueCoverError(event) {
+  event.target.onerror = null;
+  event.target.src = "/img/cover-fallback.png";
 }
 
 function onMouseMove(e) {
@@ -241,7 +317,10 @@ onMounted(async () => {
   await Promise.all([load(true), loadBanners(), loadCategories()]);
 });
 
+watch(() => [store.userId, store.token], loadContinueWatching, { immediate: true });
+
 onUnmounted(() => {
+  continueRequestId++;
   window.removeEventListener("scroll", onScroll);
   window.removeEventListener("touchend", onScroll);
   window.removeEventListener("touchmove", onScroll);
@@ -271,6 +350,105 @@ onUnmounted(() => {
 
 .home-navigation.is-scrolled {
   box-shadow: 0 6px 20px rgba(27, 54, 39, .08);
+}
+
+.continue-section {
+  padding-top: 22px;
+}
+
+.continue-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.continue-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.continue-heading a {
+  color: var(--brand-hover);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.continue-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.continue-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+  color: inherit;
+  text-decoration: none;
+  scroll-snap-align: start;
+}
+
+.continue-cover {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: var(--fill);
+}
+
+.continue-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.continue-label {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: rgb(17 24 23 / 72%);
+  color: #fff;
+  font-size: 11px;
+}
+
+.continue-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: rgb(255 255 255 / 45%);
+}
+
+.continue-progress span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.continue-title,
+.continue-author {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.continue-title {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.continue-author {
+  color: var(--ink-3);
+  font-size: 12px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -504,6 +682,7 @@ onUnmounted(() => {
   .hero-inner { flex-direction: column; align-items: stretch; gap: 24px; }
   .hero-panel { width: 100%; }
   .hero-card { min-height: 104px; }
+  .continue-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 820px) {
@@ -513,6 +692,7 @@ onUnmounted(() => {
   .hero-card { padding: 14px; }
   .hero-card strong { font-size: 14px; }
   .hero-card em { font-size: 11px; }
+  .continue-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 640px) {
@@ -526,6 +706,18 @@ onUnmounted(() => {
   .hero-card strong { margin: 7px 0 0; font-size: 13px; line-height: 1.5; }
   .hero-card em { display: none; }
   .hero-btn { height: 36px; padding: 0 18px; font-size: 13px; }
+  .continue-section { padding-top: 18px; }
+  .continue-grid {
+    grid-auto-columns: minmax(220px, 75vw);
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+  .continue-title { font-size: 13px; }
   .rail { gap: 6px; padding-top: 10px; padding-bottom: 10px; }
   .rail-chip { height: 32px; padding: 0 12px; font-size: 12px; }
   /* 小屏收紧网格间距（列数阶梯见上方 1100/768/520 断点） */
