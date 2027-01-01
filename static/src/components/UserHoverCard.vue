@@ -55,7 +55,7 @@
           <a class="user-hover-trigger" :href="homeHref"
             :style="{ '--user-avatar-size': `${avatarSize}px` }"
             :aria-label="`${nickname}，查看主页，按空格查看个人资料`">
-            <img :src="avatar" alt=""><span :class="{ 'rainbow-name': isRainbowName && !nameColorDisabled }" :style="selfNameColor && !nameColorDisabled ? { color: selfNameColor } : {}">{{ nickname }}</span>
+            <img :src="avatar" alt=""><span :class="{ 'rainbow-name': isRainbowName && !nameColorDisabled }" :style="selfNameColor && !nameColorDisabled ? { color: selfNameColor } : {}" v-html="highlightText(nickname, props.highlightKeyword)"></span>
           </a>
         </slot>
       </template>
@@ -108,6 +108,7 @@ import { ElMessage } from 'element-plus';
 import { authApi, socialApi } from '@/api/product';
 import { addDialogue } from '@/api/privateMessage';
 import { useGlobalStore } from '@/store/store';
+import { highlightText } from '@/utils/searchHighlight';
 import GenderIcon from './GenderIcon.vue';
 import FollowIcon from './FollowIcon.vue';
 import LevelBadge from './LevelBadge.vue';
@@ -129,6 +130,7 @@ const props = defineProps({
   nameColorDisabled: { type: Boolean, default: false },
   // 外部触发器要显示的名字颜色（数据库里存的值），不传时用 profile.nameColor 兜底
   nameColor: { type: String, default: null },
+  highlightKeyword: { type: String, default: '' },
 });
 const emit = defineEmits(['card-mouseenter', 'card-mouseleave']);
 const isSmallScreen = ref(typeof window !== "undefined" ? window.innerWidth <= 768 : false);

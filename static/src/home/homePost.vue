@@ -1,7 +1,7 @@
 ﻿<template>
   <article class="home-post content-action-surface" :class="{ 'is-navigable': canOpenDetail }" @click="openDetail" style="position: relative;">
     <header>
-      <UserHoverCard class="author" :user-id="dynamic.authorId"
+      <UserHoverCard class="author" :user-id="dynamic.authorId" :highlight-keyword="props.highlightKeyword"
         :avatar="dynamic.authorAvatar" :nickname="dynamic.authorNickname"/>
       <el-tag v-if="dynamic.isPinned" size="small">置顶</el-tag>
       <span v-if="dynamic.sourceType === 2">图文评论</span>
@@ -20,8 +20,8 @@
         </template>
       </ContentMoreMenu>
     </header>
-    <h3 v-if="dynamic.title">{{ dynamic.title }}</h3>
-    <richContent :content="dynamic.content"/>
+    <h3 v-if="dynamic.title" v-html="highlightText(dynamic.title, props.highlightKeyword)"></h3>
+    <richContent :content="dynamic.content" :highlight-keyword="props.highlightKeyword"/>
     <div v-if="dynamic.imageList?.length" class="images">
       <el-image v-for="image in dynamic.imageList" :key="image" :src="image"
         :preview-src-list="dynamic.imageList" preview-teleported fit="cover"/>
@@ -33,8 +33,8 @@
         <hoverDanmaku v-if="previewing" :list="danmakuList" :player="danmakuPlayer" :getCurrentTime="getDanmakuTime" :openFlag="true" />
       </div>
       <div class="post-video-info">
-        <span class="post-video-title">{{ dynamic.videoTitle }}</span>
-        <p v-if="dynamic.videoDescription?.trim()" class="post-video-description">{{ dynamic.videoDescription }}</p>
+        <span class="post-video-title" v-html="highlightText(dynamic.videoTitle, props.highlightKeyword)"></span>
+        <p v-if="dynamic.videoDescription?.trim()" class="post-video-description" v-html="highlightText(dynamic.videoDescription, props.highlightKeyword)"></p>
         <div class="post-video-stats">
           <span v-if="dynamic.videoPlayCount != null" title="播放量" :aria-label="`${dynamic.videoPlayCount} 次播放`">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z"/></svg>
@@ -83,6 +83,7 @@ import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { socialApi, videoApi } from '@/api/product';
 import richContent from '@/components/richContent.vue';
+import { highlightText } from '@/utils/searchHighlight';
 import dynamicShare from '@/utils/dynamicShare.vue';
 import ContentMoreMenu from '@/components/ContentMoreMenu.vue';
 import UserHoverCard from '@/components/UserHoverCard.vue';
@@ -95,6 +96,7 @@ import { post } from '@/services/http';
 const props = defineProps({
   dynamic: { type: Object, required: true },
   detail: { type: Boolean, default: false },
+  highlightKeyword: { type: String, default: '' },
 });
 const emit = defineEmits(['changed', 'comment-count']);
 const store = useGlobalStore();
@@ -264,6 +266,7 @@ async function remove() {
 .home-post > header .author { flex: 1 1 160px; min-width: 0; margin: 0; }
 .home-post > header time { color: var(--ink-3); font-size: 12px; }
 .home-post > h3 { margin: 18px 0 12px; font-size: 18px; font-weight: 600; line-height: 1.6; }
+.home-post :deep(.highlight) { color: #E06B33; }
 .home-post > .rich-content { max-width: none; margin: 16px 0; color: var(--ink-2); font-size: 14px; line-height: 1.8; }
 .home-post > .images { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 780px; }
 .images .el-image { min-width: 0; width: 100%; aspect-ratio: 1; border-radius: 10px; }

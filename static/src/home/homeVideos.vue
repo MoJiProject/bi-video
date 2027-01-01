@@ -1,6 +1,6 @@
 ﻿<template>
   <div v-if="data.length" class="home-videos" :class="{ 'list-layout': layout === 'list' }">
-    <homeVideoCard v-for="video in data" :key="video.id" :video="video"/>
+    <homeVideoCard v-for="video in data" :key="video.id" :video="video" :highlight-text="highlightText"/>
   </div>
   <AppEmptyState v-else compact title="暂无视频" description="有新的视频时，会在这里展示"/>
 </template>
@@ -11,6 +11,7 @@ import homeVideoCard from '@/components/homeVideoCard.vue';
 defineProps({
   data: { type: Array, required: true },
   layout: { type: String, default: 'grid' },
+  highlightText: { type: Function, default: null },
 });
 </script>
 

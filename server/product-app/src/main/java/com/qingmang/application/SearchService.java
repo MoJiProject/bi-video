@@ -47,7 +47,8 @@ public class SearchService {
         int size = Math.min(Math.max(q.getPageSize() == null ? BizConstants.DEFAULT_PAGE_SIZE : q.getPageSize(), 1),
                 BizConstants.MAX_PAGE_SIZE);
         List<VideoListItemVO> rows = queryMapper.searchVideos(
-                keyword, q.getCategoryId(), q.getCursorId(), q.getSort(), size + 1);
+                keyword, keyword.codePointCount(0, keyword.length()) == 1,
+                q.getCategoryId(), q.getCursorId(), q.getSort(), size + 1);
         boolean hasMore = rows.size() > size;
         if (hasMore) {
             rows = rows.subList(0, size);

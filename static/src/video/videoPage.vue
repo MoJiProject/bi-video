@@ -102,10 +102,6 @@
             :poster="offlinePreviewEnabled ? SelectVideoByIdVo.upVideo.coverAddress : undefined"
             referrerpolicy="no-referrer"
             playsinline
-            webkit-playsinline
-            x5-playsinline
-            x5-video-player-type="h5-page"
-            x5-video-player-fullscreen="false"
             class="up-user-video-player"
           ></video>
           <div v-show="!intoVideoAllDisplayIngFlag" class="danmaku-overlay">
@@ -3544,10 +3540,30 @@ export default {
         }
       }
     };
-    // 切换/退出 全屏模式
-    function toggleFullscreen() {
+    // 切换/退出浏览器原生全屏模式
+    async function toggleFullscreen() {
       cancelClickToggle();
-      isWebFullscreen.value = !isWebFullscreen.value;
+      try {
+        if (nativeFullscreen.value) {
+          const exitFullscreen = document.exitFullscreen || document.webkitExitFullscreen;
+          if (!exitFullscreen) {
+            ElMessage.warning("当前浏览器不支持退出全屏");
+            return;
+          }
+          await exitFullscreen.call(document);
+          return;
+        }
+
+        const container = upVideoContainer.value;
+        const requestFullscreen = container?.requestFullscreen || container?.webkitRequestFullscreen;
+        if (!requestFullscreen) {
+          ElMessage.warning("当前浏览器不支持浏览器全屏");
+          return;
+        }
+        await requestFullscreen.call(container);
+      } catch (error) {
+        ElMessage.warning(error?.message || "无法切换浏览器全屏");
+      }
     }
     //退出全屏
     function toggleFullscreen2() {
@@ -4551,6 +4567,7 @@ export default {
 
     //方法后鼠标滚轮控制音量
     function wheelControlAudio(e) {
+      if (e.target?.closest?.(".message-emoji-list, .danmaku-emoji-panel")) return;
       // HMR 热更新或视频未挂载时 upVideoPlayer ref 可能为 null，先判空避免抛错
       const player = upVideoPlayer.value;
       if (!player || !Number.isFinite(player.volume)) return;
@@ -4675,7 +4692,7 @@ export default {
     //点击标签跳转搜索页面
     function tagClick(tag) {
       window.open(
-        `./search?keyword=${tag}&classifyIndex=`,
+        `/search?keyword=${encodeURIComponent(tag)}&classifyIndex=`,
         "_blank",
       );
     }
@@ -7834,11 +7851,6 @@ a:hover {
 .video-page .up-user-video-player {
   width: 100%;
   height: 100%;
-}
-
-.video-page .up-user-video-player::-webkit-media-controls,
-.video-page .up-user-video-player::-webkit-media-controls-enclosure {
-  display: none !important;
 }
 
 /* 浮层：相对 .video-stage 定位。

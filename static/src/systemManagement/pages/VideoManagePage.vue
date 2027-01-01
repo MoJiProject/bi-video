@@ -83,7 +83,7 @@
                 <div class="sys-user-link" @click="goUserHome(scope.row.userId)">
                   <img :src="scope.row.userAvatar" class="avatar" referrerpolicy="no-referrer" />
                   <div class="meta">
-                    <span class="name">{{ scope.row.userName }}</span>
+                    <span class="name" v-html="highlightSearchText(scope.row.userName)"></span>
                     <span class="sub">ID {{ scope.row.userId }}</span>
                   </div>
                 </div>
@@ -106,7 +106,7 @@
         <el-table-column label="标题" min-width="220" align="center">
           <template #default="scope">
             <span class="title-link sys-clip" @click="goVideoDetail(scope.row.id)">
-              {{ scope.row.title }}
+              <span v-html="highlightSearchText(scope.row.title)"></span>
             </span>
             <div class="sub-text">
               <span v-if="scope.row.subZoneKey"
@@ -300,6 +300,7 @@ import {
   takeDownVideo,
 } from "../../api/systemManagement/index";
 import { compactNumber, confirmDanger, goUserHome, goVideoDetail, msgOf, shortTime, videoStatusLabel, videoStatusType } from "../systemCommon";
+import { highlightText as renderHighlightedText } from "../../utils/searchHighlight";
 
 export default {
   name: "VideoManagePage",
@@ -324,6 +325,7 @@ export default {
       status: -1,
       sortWay: 0,
     });
+    const highlightSearchText = (value) => renderHighlightedText(value, query.keyword);
 
     const reasonDialogVisible = ref(false);
     const reasonDialogTitle = ref("");
@@ -566,6 +568,7 @@ export default {
       subZones,
       tabs,
       query,
+      highlightSearchText,
       reasonDialogVisible,
       reasonDialogTitle,
       reasonAction,

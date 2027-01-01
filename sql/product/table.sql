@@ -154,7 +154,7 @@ CREATE TABLE `video`
     KEY `idx_video_owner_status` (`owner_id`, `status`, `created_at`),
     KEY `idx_video_category` (`category_id`, `status`, `published_at`),
     KEY `idx_video_published` (`status`, `published_at`),
-    FULLTEXT KEY `ft_video_search` (`title`, `description`) WITH PARSER ngram,
+    FULLTEXT KEY `ft_video_search` (`title`, `description`, `tags`) WITH PARSER ngram,
     CONSTRAINT `fk_video_owner` FOREIGN KEY (`owner_id`) REFERENCES `user` (`id`),
     CONSTRAINT `fk_video_category` FOREIGN KEY (`category_id`) REFERENCES `category` (`id`) ON DELETE SET NULL
 ) ENGINE = InnoDB

@@ -14,10 +14,11 @@ public interface SearchQueryMapper {
     /**
      * 视频搜索。
      *
-     * <p>先用 FULLTEXT ... WITH PARSER ngram 出候选集再排「热度」，
-     * 而不是 LIKE '%词%' 全表扫。</p>
+     * <p>标题、简介和标签都可搜索。多字符关键词用 FULLTEXT ... WITH PARSER ngram
+     * 出候选集；单字符关键词用子串匹配，因为 ngram 索引不会索引单字。</p>
      */
     List<VideoListItemVO> searchVideos(@Param("keyword") String keyword,
+                                       @Param("singleCharacter") boolean singleCharacter,
                                        @Param("categoryId") Long categoryId,
                                        @Param("cursorId") Long cursorId,
                                        @Param("sort") String sort,

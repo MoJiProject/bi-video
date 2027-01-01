@@ -63,7 +63,7 @@
               type="button"
               class="videoTitle"
               @click="openVideo(video)"
-              >{{ video.title }}</button>
+              v-html="highlightVideoTitle(video.title)"></button>
           <div class="manuscript-meta">
             <span class="manuscript-state" :class="`state-${video.status}`">{{ video.status === 0 ? '进行中' : video.status === 2 ? '未通过' : '已通过' }}</span>
             <time>{{ video.createTime }}</time>
@@ -212,6 +212,7 @@ import { ref, reactive, onMounted, watch } from "vue";
 import apiClient from "../services/apiClient";
 import { fetchPublishingCategories } from "../api/product";
 import { ElMessage } from "element-plus";
+import { highlightText } from "../utils/searchHighlight";
 import ContentMoreMenu from "../components/ContentMoreMenu.vue";
 import {useGlobalStore} from "../store/store";
 export default {
@@ -231,6 +232,7 @@ export default {
       window.scrollTo({top: 0, behavior: "smooth"});
     };
     const videoTitle = ref("");
+    const highlightVideoTitle = (title) => highlightText(title, videoTitle.value);
     const subZoneKey = ref("全部分类");
     const sortWay = ref("发布时间排序");
     const click1 = ref(0);
@@ -432,6 +434,7 @@ export default {
 
     return {
       videoTitle,
+      highlightVideoTitle,
       UserVideoVo,
       subZoneKey,
       classify,
@@ -532,6 +535,10 @@ export default {
 .videoTitle:hover{
   color: #0FA68E;
   transition: all 0.3s ease;
+}
+
+.videoTitle :deep(.highlight) {
+  color: #E06B33;
 }
 
 @media (max-width: 1100px) {

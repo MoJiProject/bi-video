@@ -22,7 +22,7 @@
           </template>
         </el-table-column>
         <el-table-column label="内容" min-width="180" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.content || "—" }}</template>
+          <template #default="{ row }"><span v-html="highlightSearchText(row.content || '—')"></span></template>
         </el-table-column>
         <el-table-column label="链接" min-width="220" show-overflow-tooltip>
           <template #default="{ row }">
@@ -118,6 +118,7 @@ import { ElMessage } from "element-plus";
 import { deleteBanner, saveBanner, searchBanners, uploadBannerImage } from "../../api/banner";
 import SystemPagination from "../components/SystemPagination.vue";
 import { confirmDanger, shortTime } from "../systemCommon";
+import { highlightText as renderHighlightedText } from "../../utils/searchHighlight";
 
 const banners = ref([]);
 const total = ref(0);
@@ -126,6 +127,7 @@ const submitting = ref(false);
 const uploading = ref(false);
 const deletingId = ref(null);
 const query = reactive({ keyword: "", pageNum: 1 });
+const highlightSearchText = (value) => renderHighlightedText(value, query.keyword);
 const dialogVisible = ref(false);
 const cropDialogVisible = ref(false);
 const editId = ref(null);

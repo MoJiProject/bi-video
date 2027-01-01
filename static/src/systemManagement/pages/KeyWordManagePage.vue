@@ -48,7 +48,7 @@
 
         <el-table-column label="搜索词" min-width="180" align="center">
           <template #default="scope">
-            <span class="word-text">{{ scope.row.word }}</span>
+            <span class="word-text" v-html="highlightSearchText(scope.row.word)"></span>
           </template>
         </el-table-column>
 
@@ -157,6 +157,7 @@ import {
   searchKeyWords,
 } from "../../api/systemManagement/index";
 import { msgOf } from "../systemCommon";
+import { highlightText as renderHighlightedText } from "../../utils/searchHighlight";
 
 export default {
   name: "KeyWordManagePage",
@@ -174,6 +175,7 @@ export default {
       pageNum: 1,
       keyword: "",
     });
+    const highlightSearchText = (value) => renderHighlightedText(value, query.keyword);
 
     const editDialogVisible = ref(false);
     const editTarget = ref(null);
@@ -345,6 +347,7 @@ export default {
       selected,
       submitting,
       query,
+      highlightSearchText,
       editDialogVisible,
       editTarget,
       editWord,

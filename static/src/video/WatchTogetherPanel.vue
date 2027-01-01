@@ -225,8 +225,8 @@
               :style="item.coverAddress ? { backgroundImage: `url(${item.coverAddress})` } : null"
             ></span>
             <span class="switch-info">
-              <span class="switch-title">{{ item.videoTitle }}</span>
-              <small class="switch-meta">{{ item.userName }} · {{ item.videoTime }}</small>
+              <span class="switch-title" v-html="highlightText(item.videoTitle, switchKeyword)"></span>
+              <small class="switch-meta"><span v-html="highlightText(item.userName, switchKeyword)"></span> · {{ item.videoTime }}</small>
             </span>
           </button>
         </div>
@@ -268,6 +268,7 @@ import { useGlobalStore } from '../store/store';
 import router from '../router';
 import LevelBadge from '../components/LevelBadge.vue';
 import GenderIcon from '../components/GenderIcon.vue';
+import { highlightText } from '../utils/searchHighlight';
 
 const props = defineProps({
   videoElement: {
@@ -2053,6 +2054,11 @@ onBeforeUnmount(() => {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+}
+
+.switch-title :deep(.highlight),
+.switch-meta :deep(.highlight) {
+  color: #E06B33;
 }
 
 .switch-item:hover .switch-title {

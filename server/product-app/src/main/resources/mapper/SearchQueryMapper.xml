@@ -15,7 +15,16 @@
         JOIN `user` u ON u.id = v.owner_id AND u.deleted_at IS NULL
         LEFT JOIN video_stats s ON s.video_id = v.id
         WHERE v.status = 1 AND v.deleted_at IS NULL
-          AND MATCH (v.title, v.description) AGAINST (#{keyword} IN BOOLEAN MODE)
+        <choose>
+          <when test="singleCharacter">
+            AND (LOCATE(#{keyword}, v.title) &gt; 0
+                 OR LOCATE(#{keyword}, v.description) &gt; 0
+                 OR LOCATE(#{keyword}, v.tags) &gt; 0)
+          </when>
+          <otherwise>
+            AND MATCH (v.title, v.description, v.tags) AGAINST (#{keyword} IN BOOLEAN MODE)
+          </otherwise>
+        </choose>
         <if test="categoryId != null">
           AND v.category_id = #{categoryId}
         </if>

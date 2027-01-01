@@ -65,9 +65,13 @@
 
     <div class="vcard-body">
       <div class="vcard-heading content-card-actions">
-        <h3 v-if="highlightText" class="vcard-title" :title="video.title"
-          v-html="highlightText(video.title)"></h3>
-        <h3 v-else class="vcard-title" :title="video.title">{{ video.title }}</h3>
+        <h3 v-if="highlightText" class="vcard-title" :title="video.title">
+          <a class="vcard-title-link" :href="videoUrl" target="_blank" rel="noopener noreferrer"
+            v-html="highlightText(video.title)"></a>
+        </h3>
+        <h3 v-else class="vcard-title" :title="video.title">
+          <a class="vcard-title-link" :href="videoUrl" target="_blank" rel="noopener noreferrer">{{ video.title }}</a>
+        </h3>
         <div v-if="$slots.actions && !selectionMode" class="vcard-actions" @click.stop><slot name="actions"/></div>
       </div>
       <div class="vcard-meta">
@@ -138,6 +142,7 @@ const previewing = ref(false);
 const playing = ref(false);
 const previewEl = ref(null);
 const coverSrc = ref(props.video.coverUrl || "/img/cover-fallback.png");
+const videoUrl = computed(() => `/video?videoId=BV${props.video.id}`);
 /** 待看清单状态本地维护：props 是只读的，操作成功后由自己更新 */
 const inWatchLater = ref(!!props.video.watchLater);
 const marking = ref(false);
@@ -181,7 +186,7 @@ function formatCount(n) {
 }
 
 function open() {
-  window.open("/video?videoId=BV" + props.video.id, "_blank");
+  window.open(videoUrl.value, "_blank");
 }
 
 function openUser() {
@@ -401,6 +406,11 @@ async function toggleMark() {
   overflow: hidden;
   word-break: break-word !important;
   transition: color .2s ease;
+}
+
+.vcard-title-link {
+  display: block;
+  color: inherit;
 }
 
 .vcard:not(.is-selecting):hover .vcard-title {

@@ -208,7 +208,7 @@
                        <span
                        class="user-Name"
                        @click="openHome(user.userId)"
-                       >{{ user.userName }}
+                       ><span class="user-name-text" v-html="highlightText(user.userName)"></span>
                        <LevelBadge
                        v-if="user.grade > 0 && user.grade <= 10"
                        :level="user.grade"
@@ -224,7 +224,7 @@
                       >·</span
                     >
                     <span>{{ user.videoNumber }}个视频 </span>
-                    <span class="introduce">{{ user.introduce }}</span>
+                    <span class="introduce" v-html="highlightText(user.introduce || '')"></span>
                   </div>
                 <div
                   v-if="!user.followed"
@@ -308,7 +308,7 @@
            </section>
            <AppEmptyState v-if="!searchPostList.length" kind="search" title="没有找到相关动态" description="试试其他关键词"/>
            <div class="search-post-item" v-for="post in searchPostList" :key="post.id">
-             <homePost :dynamic="post" />
+             <homePost :dynamic="post" :highlight-keyword="acceptSearchData.keyWord"/>
            </div>
          </div>
       </div>
@@ -326,6 +326,7 @@ import homeVideoCard from "../components/homeVideoCard.vue";
 import homePost from "../home/homePost.vue";
 import { computed, reactive, nextTick, onMounted, ref, watch, onUnmounted } from "vue";
 import { searchApi, socialApi, videoApi } from "../api/product";
+import { highlightText as renderHighlightedText } from "../utils/searchHighlight";
 import { ElMessage } from "element-plus";
 import { useGlobalStore } from "../store/store";
 import { formatContentCategories } from "../constants/contentCategories";
@@ -618,15 +619,7 @@ const postTypeIndex = ref(0);
     const ClickClassifyFlag21 = () => applyFilter("classify", 20);
     const ClickClassifyFlag22 = () => applyFilter("classify", 21);
     function highlightText(title) {
-      /* 关键词先转义成正则安全形式，命中处包 <span class="highlight">，
-         交给 homeVideoCard 的 vcard-title 深插行上色 */
-      const word = (acceptSearchData.keyWord || "").trim();
-      if (!word || !title) return title;
-      const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      return title.replace(
-        new RegExp(`(${escaped})`, "g"),
-        '<span class="highlight">$1</span>'
-      );
+      return renderHighlightedText(title, acceptSearchData.keyWord);
     }
 
     //获取用户ip和token
@@ -1355,6 +1348,9 @@ const postTypeIndex = ref(0);
 .highlight {
   color: #E06B33 !important;
 }
+.searchUsers :deep(.highlight) {
+  color: #E06B33 !important;
+}
 /* 标题高亮留给 homeVideoCard 的深插行 —— vcard-title 的关键词命中色 */
 :deep(.vcard-title .highlight) {
   color: #E06B33;
@@ -1405,6 +1401,12 @@ const postTypeIndex = ref(0);
   text-overflow: ellipsis;
   cursor: pointer;
   transform: none;
+}
+
+.user-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .user-Name:hover {

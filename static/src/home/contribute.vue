@@ -55,10 +55,10 @@
         </button>
         </div>
         <div v-show="display == 1 && !loadMore && contributeVideos.length" class="video-list-container">
-          <videoList3 :data="contributeVideos" />
+          <videoList3 :data="contributeVideos" :highlight-text="highlightVideoText"/>
         </div>
         <div v-show="display == 2 && !loadMore && contributeVideos.length" class="video-list-container">
-          <videoList4 :data="contributeVideos" layout="list"/>
+          <videoList4 :data="contributeVideos" layout="list" :highlight-text="highlightVideoText"/>
         </div>
         <AppEmptyState v-if="!loadMore && !contributeVideos.length" :kind="appliedKeyword ? 'search' : 'empty'"
           :title="appliedKeyword ? '没有找到匹配的视频' : '还没有投稿视频'"
@@ -146,6 +146,7 @@ import imgDynamic from "./homePost.vue";
 import SpaceProfileCard from "./SpaceProfileCard.vue";
 import { homeContributeVideos, dynamicImg } from "@/api/home/index";
 import { ElMessage } from "element-plus";
+import { highlightText } from "@/utils/searchHighlight";
 
 const store = useGlobalStore();
 const userId = parseInt(new URL(window.location).searchParams.get("userId")) || store.userId;
@@ -162,6 +163,7 @@ const loadMore = ref(true);
 const pageNum = ref(1);
 const keyword = ref('');
 const appliedKeyword = ref('');
+const highlightVideoText = (title) => highlightText(title, appliedKeyword.value);
 const refreshVersion = ref(0);
 function refreshImages() { refreshVersion.value++; }
 function searchVideos() {

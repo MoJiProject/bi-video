@@ -94,7 +94,9 @@
                     <el-checkbox v-for="video in featuredOptions" :key="video.id"
                         :model-value="featuredSelection.includes(video.id)"
                         :disabled="featuredSaving || (!featuredSelection.includes(video.id) && featuredSelection.length >= 3)"
-                        @change="selectFeatured(video.id, $event)">{{ video.title }}</el-checkbox>
+                        @change="selectFeatured(video.id, $event)">
+                        <span v-html="highlightText(video.title, featuredAppliedKeyword)"></span>
+                    </el-checkbox>
                     <AppEmptyState v-if="!featuredOptions.length" compact kind="search" title="暂无匹配视频" description="仅可选择已发布的视频作为代表作"/>
                 </div>
                 <el-pagination v-if="featuredTotal" v-model:current-page="featuredPage" :page-size="20"
@@ -117,6 +119,7 @@ import loadingIndicator from '@/components/loadingIndicator.vue';
 import SpaceProfileCard from './SpaceProfileCard.vue';
 import {homeContributeVideos,getCollectsClassify,homeLoveVideos,homeMagnumVideos,updateFeaturedVideos} from '@/api/home/index';
 import { ElMessage } from 'element-plus';
+import { highlightText } from '@/utils/searchHighlight';
 
 const store = useGlobalStore();
 const userId = parseInt(new URL(window.location).searchParams.get("userId")) || store.userId;
@@ -262,6 +265,7 @@ function getSort(){
 .featured-tools .el-input { flex: 1; min-width: 0; }
 .featured-options { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow: auto; }
 .featured-options :deep(.el-checkbox__label) { padding-left: 10px; white-space: normal; overflow-wrap: anywhere; line-height: 22px; }
+.featured-options :deep(.highlight) { color: #E06B33; }
 .featured-options .el-checkbox { box-sizing: border-box; width: 100%; height: auto; min-height: 44px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
 .featured-options .el-checkbox.is-checked { border-color: var(--brand-light-5); background: var(--brand-light-9); }
 .featured-options :deep(.el-checkbox__input) { align-self: flex-start; margin-top: 4px; }

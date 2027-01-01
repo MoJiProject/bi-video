@@ -654,6 +654,10 @@ a{
     color: var(--accent) !important;
    }
 
+.highlight {
+  color: var(--accent) !important;
+}
+
 *{
   --el-checkbox-font-size: 13px;
   --el-text-color-regular: var(--ink);
@@ -740,20 +744,30 @@ a{
 .at-content, .love-content, .reply-content, .message-user-list, .message-content-container { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 @media (max-width: 768px) { body { min-width: 0 !important; } html { -webkit-text-size-adjust: 100%; } }
 
-/* 移动端点击元素时不显示系统蓝色高亮框；
-   保留 :focus-visible，键盘导航时仍可看到清晰的焦点提示。 */
+/* 触屏设备点击后移除浏览器高亮和残留的焦点轮廓。 */
 @media (hover: none), (pointer: coarse) {
   html,
   body,
-  * {
-    -webkit-tap-highlight-color: transparent;
+  *,
+  *::before,
+  *::after {
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important;
   }
 
   a,
   button,
-  [role="button"],
-  [tabindex]:focus:not(:focus-visible) {
-    outline: none;
+  [role="button"] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  a:focus,
+  button:focus,
+  [role="button"]:focus,
+  [tabindex]:focus:not(input):not(textarea):not(select):not([contenteditable]) {
+    outline: none !important;
+    box-shadow: none !important;
   }
 }
 

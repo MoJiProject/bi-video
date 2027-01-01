@@ -204,7 +204,7 @@ import {
   sendPrivateMessage,
 } from "../../api/systemManagement/index";
 import { goUserHome, msgOf, shortTime } from "../systemCommon";
-import { sanitizeRichText } from "../../utils/richText";
+import { highlightRichText as renderHighlightedRichText } from "../../utils/searchHighlight";
 
 export default {
   name: "MessageManagePage",
@@ -224,6 +224,7 @@ export default {
       userId: "",
       receiverId: "",
     });
+    const highlightSearchText = (value) => renderHighlightedRichText(value, query.keyword);
 
     const deleteDialogVisible = ref(false);
     const deleteReason = ref("");
@@ -237,13 +238,13 @@ export default {
       () => (sendTarget.value ? `${sendTarget.value.senderName}` : "")
     );
 
-    // 私信正文是富文本HTML（文字类含表情img），净化后用v-html渲染，标签不会当原文显示
+    // 私信正文是富文本HTML（文字类含表情img），净化和高亮后用v-html渲染
     function renderContent(row) {
       if (row?.messageType === 1) {
-        return sanitizeRichText(String(row.content || "")) || "（内容已清空）";
+        return highlightSearchText(String(row.content || "")) || "（内容已清空）";
       }
       // 图片/视频/动态类私信的 content 是URL或ID，同样过净化防止特殊字符被v-html解析
-      return sanitizeRichText(String(row?.content || "")) || "（内容已清空）";
+      return highlightSearchText(String(row?.content || "")) || "（内容已清空）";
     }
 
     onMounted(() => {
@@ -377,6 +378,7 @@ export default {
       sendTarget,
       sendTargetName,
       renderContent,
+      highlightSearchText,
       loadMessages,
       handleSearch,
       handleReset,

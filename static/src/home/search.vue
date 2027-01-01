@@ -43,10 +43,10 @@
         </button>
         </div>
         <div v-show="display == 1 && !loadMore && contributeVideos.length>0" class="video-list-container">
-          <videoList6 :data="contributeVideos" />
+          <videoList6 :data="contributeVideos" :highlight-text="highlightVideoText"/>
         </div>
         <div v-show="display == 2 && !loadMore && contributeVideos.length>0" class="video-list-container">
-          <videoList4 :data="contributeVideos" layout="list"/>
+          <videoList4 :data="contributeVideos" layout="list" :highlight-text="highlightVideoText"/>
         </div>
         <div v-show="!loadMore && contributeTotal > 0" class="page-container">
           <el-pagination
@@ -77,7 +77,7 @@
         <div v-show="dynamicList.length>0" class="find-info">共找到关于"{{ keyword }}"的 <span>{{ dynamicTotal }}</span> 个动态</div>
         <div>
             <div v-show="!loadMore&&dynamicList.length>0" class="dynamic-item" v-for="dynamic in dynamicList" :key="dynamic.id">
-                <dynamicC :dynamic="dynamic" @changed="refreshPosts"/>
+                <dynamicC :dynamic="dynamic" :highlight-keyword="keyword" @changed="refreshPosts"/>
             </div>
             <div v-if="fotterFlag&&dynamicList.length>0&&!loadMore2&&!loadMore" class="no-more">没有更多动态了</div>
         </div>
@@ -99,6 +99,7 @@ import { ElMessage } from "element-plus";
 import videoList4 from "./homeVideos.vue";
 import videoList6 from "./homeVideos.vue";
 import loadingIndicator from "@/components/loadingIndicator.vue";
+import { highlightText } from "@/utils/searchHighlight";
 
 const store = useGlobalStore();
 const searchMenu = ref(1);
@@ -120,6 +121,7 @@ const contributeVideos = reactive([]);
 const contributeTotal = ref(0);
 const dynamicTotal = ref(0);
 const keyword = ref(new URL(window.location).searchParams.get("keyword") || "");
+const highlightVideoText = (title) => highlightText(title, keyword.value);
 
 onMounted(() => {
   window.addEventListener("scroll", handleScroll);

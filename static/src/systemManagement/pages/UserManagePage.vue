@@ -46,8 +46,8 @@
                 <div class="sys-user-link" @click="goUserHome(scope.row.id)">
                   <img :src="scope.row.avatarAddress" class="avatar" referrerpolicy="no-referrer" />
                   <div class="meta">
-                    <span class="name">{{ scope.row.userName }}</span>
-                    <span class="sub">{{ scope.row.phone }}</span>
+                    <span class="name" v-html="highlightSearchText(scope.row.userName)"></span>
+                    <span class="sub" v-html="highlightSearchText(scope.row.phone)"></span>
                   </div>
                 </div>
               </template>
@@ -188,6 +188,7 @@ import {
   unbanUser,
 } from "../../api/systemManagement/index";
 import { compactNumber, confirmDanger, goUserHome, msgOf, shortTime } from "../systemCommon";
+import { highlightText as renderHighlightedText } from "../../utils/searchHighlight";
 
 export default {
   name: "UserManagePage",
@@ -205,6 +206,7 @@ export default {
       type: -1,
       loginFlag: -1,
     });
+    const highlightSearchText = (value) => renderHighlightedText(value, query.keyword);
 
     const banDialogVisible = ref(false);
     const banLogDialogVisible = ref(false);
@@ -380,6 +382,7 @@ export default {
       total,
       submitting,
       query,
+      highlightSearchText,
       banDialogVisible,
       banLogDialogVisible,
       banReason,

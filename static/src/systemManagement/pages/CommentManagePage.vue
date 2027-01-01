@@ -80,7 +80,7 @@
             <!-- 评论正文本身就是富文本HTML，必须用v-html渲染，否则会把标签当原文显示 -->
             <div
               class="sys-comment-html jump-comment"
-              v-html="scope.row.content || '（内容已清空）'"
+              v-html="highlightSearchText(scope.row.content || '（内容已清空）')"
               @click="goComment(scope.row)"
             ></div>
             <div class="jump-hint">
@@ -212,6 +212,7 @@ import SystemPagination from "../components/SystemPagination.vue";
 import UserHoverCard from "../../components/UserHoverCard.vue";
 import { deleteComment, searchComments, switchCommentOffShelf } from "../../api/systemManagement/index";
 import { confirmDanger, goUserHome, msgOf, shortTime } from "../systemCommon";
+import { highlightRichText as renderHighlightedRichText } from "../../utils/searchHighlight";
 
 export default {
   name: "CommentManagePage",
@@ -232,6 +233,7 @@ export default {
       videoId: "",
       userId: "",
     });
+    const highlightSearchText = (value) => renderHighlightedRichText(value, query.keyword);
 
     const deleteDialogVisible = ref(false);
     const deleteReason = ref("");
@@ -396,6 +398,7 @@ export default {
       selected,
       submitting,
       query,
+      highlightSearchText,
       deleteDialogVisible,
       deleteReason,
       pendingIds,

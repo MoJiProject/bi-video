@@ -64,6 +64,7 @@
           <div class="videos">
             <div v-for="video in videos" :key="video.id">
               <homeVideoCard :video="video" :selection-mode="selecting"
+                :highlight-text="highlightVideoText"
                 :selected="selectedVideoIds.includes(video.id)" :selection-disabled="busy || loadingVideos"
                 @select="toggleVideo(video.id, $event)">
                 <template v-if="isOwner && scope === 1 && !batchMode" #actions>
@@ -148,6 +149,7 @@ import { post, del } from '@/services/http';
 import homeVideoCard from '@/components/homeVideoCard.vue';
 import ContentMoreMenu from '@/components/ContentMoreMenu.vue';
 import loadingIndicator from '@/components/loadingIndicator.vue';
+import { highlightText } from '@/utils/searchHighlight';
 
 const store = useGlobalStore();
 const homeUserId = parseInt(new URL(window.location).searchParams.get('userId')) || store.userId;
@@ -161,6 +163,7 @@ const sort = ref(1);
 const scope = ref(1);
 const keyword = ref('');
 const appliedKeyword = ref('');
+const highlightVideoText = (title) => highlightText(title, appliedKeyword.value);
 const pageNum = ref(1);
 const loadingFolders = ref(true);
 const loadingVideos = ref(false);

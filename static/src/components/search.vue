@@ -139,10 +139,10 @@
         <li
           v-for="(item, i) in keyWord.slice(0, 10)"
           :key="i"
+          class="search-suggestion"
           @click="sendSearchAxios(Content + item?.word)"
         >
-          <span class="cc">{{ Content }}</span>
-          <span class="dd">{{ item?.word }}</span>
+          <span class="cc">{{ Content }}</span><span class="dd">{{ item?.word }}</span>
         </li>
       </ul>
     </div>
@@ -379,7 +379,7 @@ async function selectKeyWord(Value) {
         return;
       }
       if (Content.value.length === 0) Content.value = placeholderWord.value;
-      const url = `./search?keyword=${encodeURIComponent(
+      const url = `/search?keyword=${encodeURIComponent(
         Content.value,
       )}&classifyIndex=`;
       window.open(url, "_blank"); // '_blank' 表示在新窗口或标签页打开
@@ -812,6 +812,10 @@ async function selectKeyWord(Value) {
   cursor: pointer;
   transform: none;
   transition: background-color .2s;
+}
+
+.fireSearch li.search-suggestion {
+  gap: 0;
 }
 
 .fireSearch li:hover {

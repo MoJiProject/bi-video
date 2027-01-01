@@ -65,7 +65,7 @@
                 <div class="sys-user-link" @click="goUserHome(scope.row.followId)">
                   <img :src="scope.row.followUserAvatar" class="avatar" referrerpolicy="no-referrer" />
                   <div class="meta">
-                    <span class="name">{{ scope.row.followUserName }}</span>
+                    <span class="name" v-html="highlightSearchText(scope.row.followUserName)"></span>
                     <span class="sub">ID {{ scope.row.followId }}</span>
                   </div>
                 </div>
@@ -88,11 +88,11 @@
             <div class="title-cell" @click="goDynamicTarget(scope.row)">
               <!-- 视频动态显示视频标题 -->
               <span v-if="scope.row.videoId" class="title-link sys-clip">
-                {{ scope.row.videoTitle || "视频已删除" }}
+                <span v-html="highlightSearchText(scope.row.videoTitle || '视频已删除')"></span>
               </span>
               <!-- 图文动态显示动态自身标题，没有标题则占位，不展示正文 -->
               <span v-else class="title-link sys-clip">
-                {{ scope.row.title || "无标题" }}
+                <span v-html="highlightSearchText(scope.row.title || '无标题')"></span>
               </span>
             </div>
           </template>
@@ -200,6 +200,7 @@ import {
   switchDynamicOffShelf,
 } from "../../api/systemManagement/index";
 import { confirmDanger, goUserHome, msgOf, shortTime } from "../systemCommon";
+import { highlightText as renderHighlightedText } from "../../utils/searchHighlight";
 
 export default {
   name: "DynamicManagePage",
@@ -221,6 +222,7 @@ export default {
       //默认只看创作者自己发布的动态，粉丝收到的是同一动态的副本，全部显示会出现看起来重复的行
       source: 0,
     });
+    const highlightSearchText = (value) => renderHighlightedText(value, query.keyword);
 
     const deleteDialogVisible = ref(false);
     const deleteReason = ref("");
@@ -367,6 +369,7 @@ export default {
       selected,
       submitting,
       query,
+      highlightSearchText,
       deleteDialogVisible,
       deleteReason,
       pendingIds,
