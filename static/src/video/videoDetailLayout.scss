@@ -1987,8 +1987,9 @@
     display: none;
   }
   :deep(.autoPlayVideo2-item.lineFlag) {
-    padding-left: 6px;
-    border-left: 2px solid var(--brand);
+    padding-left: 0;
+    border-left: 0;
+    box-shadow: inset 2px 0 0 var(--brand);
   }
 
   :deep(.autoPlayVideo2-container > .show-video-btn) {
