@@ -192,12 +192,18 @@ public class AuthService {
     @Transactional
     public void updateMedia(Long userId, String category, String url) {
         requireActiveUser(userId);
-        if (!"avatar".equals(category) && !"background".equals(category)) throw new BizException(ErrorCode.PARAM_INVALID);
+        if (!Set.of("avatar", "background", "page-background").contains(category))
+            throw new BizException(ErrorCode.PARAM_INVALID);
         User current = userMapper.selectById(userId);
-        String oldUrl = "avatar".equals(category) ? current.getAvatarUrl() : current.getBackgroundUrl();
+        String oldUrl = switch (category) {
+            case "avatar" -> current.getAvatarUrl();
+            case "background" -> current.getBackgroundUrl();
+            default -> current.getPageBackgroundUrl();
+        };
         userMapper.update(null, Wrappers.<User>lambdaUpdate().eq(User::getId, userId)
                 .set("avatar".equals(category), User::getAvatarUrl, url)
-                .set("background".equals(category), User::getBackgroundUrl, url));
+                .set("background".equals(category), User::getBackgroundUrl, url)
+                .set("page-background".equals(category), User::getPageBackgroundUrl, url));
         if (oldUrl != null && !oldUrl.equals(url)) media.delete(oldUrl, userId);
     }
 

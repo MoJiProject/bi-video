@@ -34,6 +34,7 @@ CREATE TABLE `user`
     `nickname`      VARCHAR(32)     NOT NULL COMMENT '昵称',
     `avatar_url`    VARCHAR(512)    NOT NULL DEFAULT '/img/avatar-default.png' COMMENT '头像地址',
     `background_url` VARCHAR(512)   NULL COMMENT '主页背景图地址',
+    `page_background_url` VARCHAR(512) NULL COMMENT '页面背景图地址',
     `signature`     VARCHAR(255)    NULL COMMENT '个性签名',
     `gender`        TINYINT         NOT NULL DEFAULT 0 COMMENT '性别 0未知 1男 2女',
     `birthday`      DATE            NULL COMMENT '生日',

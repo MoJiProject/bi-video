@@ -1,5 +1,5 @@
 <template>
-  <div class="message-page" :style="{backgroundImage: backgroundModel === 1 ? 'url('+backgroundImgSrc[bIndex]+')' : 'none'}">
+  <div class="message-page">
     <headComponent class="header-stack-search message-page-head" :head2-flag="true"/>
     <main v-if="store.token" class="message-workspace">
     <asideComponent/>
@@ -36,22 +36,11 @@ import at from './at.vue';
 import love from './love.vue';
 import config from './config.vue';
 import {useGlobalStore} from "../store/store";
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, watch } from 'vue';
 import { useBodyLayout } from '../composables/useBodyLayout';
+import { getPageBackgroundEnabled } from '../utils/pageBackground';
 
 const store = useGlobalStore();
-const backgroundModel = ref(parseInt(localStorage.getItem('backgroundModel')) || 0);
-const backgroundImgSrc=[
-  '/img/page-bg-1.png',
-  '/img/page-bg-2.png',
-  '/img/page-bg-3.png',
-  '/img/page-bg-4.png',
-  '/img/page-bg-5.png',
-  '/img/page-bg-6.png',
-  '/img/page-bg-7.png',
-  '/img/page-bg-8.png',
-];
-let bIndex=Math.floor(Math.random()*backgroundImgSrc.length);
 
 useBodyLayout({ overflowY: 'hidden' });
 
@@ -63,7 +52,6 @@ function handlePopState(){
 onMounted(async()=>{
 
   document.title = "消息中心 - 青芒视频";
-  localStorage.setItem('backgroundModel', parseInt(localStorage.getItem('backgroundModel')) || 0);
   const urlParams = new URLSearchParams(window.location.search);
   store.setMessageMenu(parseInt(urlParams.get("messageMenu")) || 1,true);
   window.addEventListener('popstate', handlePopState);
@@ -76,13 +64,10 @@ onBeforeUnmount(()=>{
 })
 
 watch(()=>store.userInformation,()=>{
-  
-  backgroundModel.value=parseInt(localStorage.getItem('backgroundModel')) || 0;
-
-  if(backgroundModel.value===1)
+  if(getPageBackgroundEnabled() && store.userInformation.pageBackgroundAddress)
   {
-    document.documentElement.style.setProperty('--background-color', 'rgb(255,255,255,0.7)');
-    document.documentElement.style.setProperty('--line-color', 'rgb(179, 179, 179)');
+    document.documentElement.style.setProperty('--background-color', 'rgba(255,255,255,0.9)');
+    document.documentElement.style.setProperty('--line-color', 'rgba(120,130,130,0.45)');
   }
   else
   {

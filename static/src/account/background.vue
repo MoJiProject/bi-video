@@ -1,6 +1,6 @@
 <template>
 <div class="account-user-background" v-loading.fullscreen="loading" element-loading-background="rgba(122, 122, 122, 0)">
-    <div class="title"><span></span> 我的背景</div>
+    <div class="title"><span></span> 个人主页背景</div>
     <div class="background-container">
         <div class="title2">当前背景</div>
         <div v-if="!store.userInformation.backgroundAddress&&!backgroundAddress" class="default-background" :style="{backgroundImage:'url(/img/page-bg.png)'}"></div>
@@ -30,6 +30,26 @@
         <div v-show="backgroundAddress" class="change-background" @click="updateBackground">更新</div>
         <input ref="fileInput" type="file" style="display: none;" @change="changeBackground"  accept="image/jpeg,image/png,image/webp">
     </div>
+    <section class="page-background-settings" aria-labelledby="page-background-title">
+        <h2 id="page-background-title">页面背景图</h2>
+        <div v-if="store.userInformation.pageBackgroundAddress" class="page-background-preview"
+            :style="{ backgroundImage: `url(${store.userInformation.pageBackgroundAddress})` }"></div>
+        <div v-else class="page-background-preview page-background-empty">尚未上传页面背景图</div>
+        <p>此背景会显示在消息、搜索、动态、历史记录、稍后再看、创作中心和账号设置等页面底层；主要内容区域会保持较高不透明度。</p>
+        <div class="page-background-actions">
+            <button type="button" class="page-background-upload" :disabled="pageBackgroundLoading" @click="pageBackgroundInput.click()">
+                {{ pageBackgroundLoading ? '正在上传…' : '上传页面背景图' }}
+            </button>
+            <div class="page-background-mode">
+                <span>背景图片模式</span>
+                <button type="button" :aria-pressed="pageBackgroundEnabled" :disabled="!store.userInformation.pageBackgroundAddress"
+                    @click="setPageBackgroundMode(!pageBackgroundEnabled)">
+                    {{ pageBackgroundEnabled ? '已开启' : '已关闭' }}
+                </button>
+            </div>
+        </div>
+        <input ref="pageBackgroundInput" type="file" hidden accept="image/jpeg,image/png,image/gif" @change="uploadPageBackgroundImage">
+    </section>
 </div>
 </template>
 
@@ -37,12 +57,16 @@
 import { ref, watch, computed } from 'vue';
 import { useGlobalStore } from '../store/store';
 import { ElMessage } from "element-plus";
-import { uploadBackground } from '@/api/user/index';
+import { uploadBackground, uploadPageBackground as uploadPageBackgroundApi } from '@/api/user/index';
+import { applyPageBackground, getPageBackgroundEnabled, setPageBackgroundEnabled as savePageBackgroundEnabled } from '../utils/pageBackground';
 
 const store = useGlobalStore();
 const fileInput = ref(null);
+const pageBackgroundInput = ref(null);
 const backgroundAddress = ref(null);
 const loading = ref(false);
+const pageBackgroundLoading = ref(false);
+const pageBackgroundEnabled = ref(getPageBackgroundEnabled());
 
 //背景图目标比例，与默认图 主页背景图.webp 保持一致
 const TARGET_RATIO = 6.4;
@@ -236,6 +260,41 @@ function resetImg() {
     openFile();
 }
 
+function setPageBackgroundMode(enabled) {
+    if (enabled && !store.userInformation.pageBackgroundAddress) {
+        ElMessage.warning('请先上传页面背景图');
+        return;
+    }
+    pageBackgroundEnabled.value = enabled;
+    savePageBackgroundEnabled(enabled, store.userInformation);
+}
+
+async function uploadPageBackgroundImage(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/gif'].includes(file.type)) {
+        ElMessage.warning('页面背景图仅支持 JPG、PNG 或 GIF 格式');
+        return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+        ElMessage.warning('页面背景图不能超过10M');
+        return;
+    }
+
+    pageBackgroundLoading.value = true;
+    try {
+        const response = await uploadPageBackgroundApi(store.token, file);
+        store.userInformation.pageBackgroundAddress = response.data.data.url;
+        applyPageBackground(store.userInformation);
+        ElMessage.success('页面背景图上传成功');
+    } catch (error) {
+        ElMessage.error(error.message || '页面背景图上传失败');
+    } finally {
+        pageBackgroundLoading.value = false;
+    }
+}
+
 </script>
 
 <style lang="scss" scoped>
@@ -293,6 +352,74 @@ box-sizing: border-box;
     background-size: cover;
     background-position: 50% 50%;
     background-repeat: no-repeat;
+    }
+}
+.page-background-settings{
+    margin: 0 clamp(16px, 3vw, 28px) 28px;
+    padding: 20px;
+    border: 1px solid #e1e8e5;
+    border-radius: 14px;
+    background: #fff;
+
+    h2{
+        margin: 0 0 12px;
+        color: #1C2321;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    .page-background-preview{
+        display: grid;
+        place-items: center;
+        width: 100%;
+        min-height: 120px;
+        border: 1px solid #e1e8e5;
+        border-radius: 10px;
+        background-color: #f4f7f6;
+        background-position: center;
+        background-size: cover;
+        color: #8c959c;
+        font-size: 13px;
+    }
+
+    p{
+        margin: 10px 0 16px;
+        color: #68736f;
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+    .page-background-actions,
+    .page-background-mode{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .page-background-upload,
+    .page-background-mode button{
+        min-height: 38px;
+        padding: 0 16px;
+        border: 1px solid #0E9C85;
+        border-radius: 8px;
+        background: #0E9C85;
+        color: #fff;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+    .page-background-upload:disabled,
+    .page-background-mode button:disabled{
+        opacity: .55;
+        cursor: not-allowed;
+    }
+
+    .page-background-mode{
+        color: #45504c;
+        font-size: 13px;
     }
 }
 .reset-img {
@@ -405,6 +532,11 @@ transition: all 0.3s ease;
                 aspect-ratio: 3 / 1;
             }
         }
+
+        .page-background-settings{
+            margin-right: 14px;
+            margin-left: 14px;
+        }
     }
 }
 
@@ -418,6 +550,11 @@ transition: all 0.3s ease;
         .background-container{
             padding-right: 12px;
             padding-left: 12px;
+        }
+        .page-background-settings{
+            margin-right: 12px;
+            margin-left: 12px;
+            padding: 16px;
         }
     }
 }

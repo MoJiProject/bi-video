@@ -26,7 +26,7 @@ public class MediaStorageService {
     }
 
     public String store(MultipartFile file, String category, Long userId) {
-        if (userId == null || !Set.of("avatar", "background", "image", "cover", "video").contains(category))
+        if (userId == null || !Set.of("avatar", "background", "page-background", "image", "cover", "video").contains(category))
             throw new BizException(ErrorCode.PARAM_INVALID);
         boolean video = "video".equals(category);
         if (file == null || file.isEmpty() || file.getSize() > (video ? 500L : 10L) * 1024 * 1024)

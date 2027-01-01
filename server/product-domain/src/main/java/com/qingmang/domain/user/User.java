@@ -35,6 +35,9 @@ public class User implements Serializable {
     @TableField("background_url")
     private String backgroundUrl;
 
+    @TableField("page_background_url")
+    private String pageBackgroundUrl;
+
     private String signature;
 
     private Integer gender;

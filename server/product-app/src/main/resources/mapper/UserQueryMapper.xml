@@ -4,7 +4,9 @@
 <mapper namespace="com.qingmang.infrastructure.mapper.UserQueryMapper">
 
     <select id="selectProfile" resultType="com.qingmang.interfaces.vo.UserProfileVO">
-        SELECT u.id AS user_id, u.username, u.nickname, u.avatar_url, u.background_url, u.signature,
+        SELECT u.id AS user_id, u.username, u.nickname, u.avatar_url, u.background_url,
+               CASE WHEN u.id = #{viewerId} THEN u.page_background_url ELSE NULL END AS page_background_url,
+               u.signature,
                u.gender, u.birthday, u.level, u.exp, u.role, u.created_at,
                u.last_view_fans_count,
                u.name_color,

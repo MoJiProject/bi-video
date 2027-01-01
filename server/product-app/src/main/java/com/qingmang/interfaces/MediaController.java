@@ -18,7 +18,8 @@ public class MediaController {
     public ApiResponse<Map<String, String>> upload(@PathVariable String category, @RequestParam MultipartFile file) {
         Long userId = AuthContext.requireUserId();
         String url = media.store(file, category, userId);
-        if ("avatar".equals(category) || "background".equals(category)) auth.updateMedia(userId, category, url);
+        if ("avatar".equals(category) || "background".equals(category) || "page-background".equals(category))
+            auth.updateMedia(userId, category, url);
         return ApiResponse.ok(Map.of("url", url));
     }
     @DeleteMapping

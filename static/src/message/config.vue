@@ -61,19 +61,6 @@
           </button>
         </div>
       </div>
-      <div class="config">
-        <div>背景图片模式</div>
-        <div class="switch">
-          <button type="button" @click="setSetting(5,1)" :aria-pressed="backgroundModel===1">
-            <img class="open" :src="backgroundModel===1? '/img/消息框开.png' : '/img/消息框关.png' ">
-            <span>开启</span>
-          </button>
-          <button type="button" @click="setSetting(5,0)" :aria-pressed="backgroundModel===0">
-            <img class="close" :src="backgroundModel===0? '/img/消息框开.png' : '/img/消息框关.png' ">
-            <span>关闭</span>
-          </button>
-        </div>
-      </div>
     </div>
   
   </template>
@@ -85,20 +72,12 @@
   import { ElMessage } from "element-plus";
   
   const store = useGlobalStore();
-  const backgroundModel=ref(parseInt(localStorage.getItem('backgroundModel')) || 0);
-
   const saving=ref(false);
   async function setSetting(index, value) {
     if (saving.value) return;
     const user={...store.userInformation};
     saving.value=true;
     try {
-      if(index===5){
-        localStorage.setItem("backgroundModel",value);
-        backgroundModel.value=value;
-        store.setUserInformation({...user,backgroundModel:value});
-        return;
-      }
       const key={1:"messageWarn",2:"replyMessageWarn",3:"atMessageWarn",4:"likeMessageWarn"}[index];
       user[key]=value;
       await putMessageSettings({token:store.token,userInformation:user});

@@ -11,6 +11,7 @@ export function mapUser(user) {
     userName: user.nickname,
     avatarAddress: user.avatarUrl,
     backgroundAddress: user.backgroundUrl,
+    pageBackgroundAddress: user.pageBackgroundUrl,
     introduce: user.signature || '',
     grade: user.level,
     collectNumber: user.favoriteCount,

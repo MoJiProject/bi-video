@@ -93,3 +93,8 @@ export async function uploadAvatar(token,avatar) {
 export async function uploadBackground(token,background) {
   return uploadMedia(token, "background", background);
 }
+
+//上传页面背景
+export async function uploadPageBackground(token,background) {
+  return uploadMedia(token, "page-background", background);
+}

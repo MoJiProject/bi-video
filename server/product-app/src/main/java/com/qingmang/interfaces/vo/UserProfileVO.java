@@ -15,6 +15,7 @@ public class UserProfileVO {
     private String nickname;
     private String avatarUrl;
     private String backgroundUrl;
+    private String pageBackgroundUrl;
     private String signature;
     private Integer gender;
     private LocalDate birthday;
