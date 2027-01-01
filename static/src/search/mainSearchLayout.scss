@@ -218,7 +218,7 @@
     .filter-row { gap: 6px 4px; width: 100%; }
     .filter-label { font-size: 11px; }
     .category-section { padding-bottom: 14px; }
-    .chip { height: 32px; padding: 0 9px; font-size: 12px; line-height: 30px; }
+    .chip { min-height: 44px; height: auto; padding: 8px 10px; font-size: 12px; line-height: 1.2; }
     .filter-bar { align-items: flex-start; gap: 10px; }
     .sort-options { flex: 1 1 100%; }
     .filter-more { margin-left: 0; }

@@ -34,21 +34,23 @@
           </div>
         </div>
         <div class="middle">
-          <div class="sort" ref="sortBarEl">
+          <div class="sort" ref="sortBarEl" role="group" aria-label="搜索结果类型">
     <!-- 原来这里是 14 个 span：每个 tab 按选中与否各写一份 .aw / .aww，
          靠 17px / 26px / 8px / 14px 这些 translate 微调对齐；
          下面再挂 7 个写死 translate(63px, 137px) 的下划线。
          现在只留一份 tab，选中态走 is-on，下划线按 DOM 实测位置。 -->
-    <span
+    <button
       v-for="tab in resultTabs"
       :key="tab.flag"
+      type="button"
       :ref="el => setTabEl(el, tab.flag)"
       class="aw"
       :class="{ 'is-on': clickFlag === tab.flag }"
+      :aria-pressed="clickFlag === tab.flag"
       @click="ClickFlag(tab.flag)"
       >{{ tab.label }}
       <span class="ac" v-if="tab.total !== null">{{ tab.total > 99 ? '99+' : tab.total }}</span>
-    </span>
+    </button>
     <span
       class="sort-underline"
       :style="{ transform: 'translateX('+sortLine.x+'px)', width: sortLine.w+'px' }"
@@ -1178,7 +1180,15 @@ const postTypeIndex = ref(0);
   vertical-align: middle;
 }
 .sort .aw {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: center;
   cursor: pointer;
   color: var(--ink-2);
   white-space: nowrap;
