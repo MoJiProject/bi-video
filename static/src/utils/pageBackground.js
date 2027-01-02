@@ -1,6 +1,6 @@
 const PAGE_BACKGROUND_MODE_KEY = 'pageBackgroundEnabled';
 const LEGACY_BACKGROUND_MODE_KEY = 'backgroundModel';
-const PAGE_BACKGROUND_PATHS = ['/account', '/message', '/history', '/waitWatch', '/dynamic', '/search', '/contribute'];
+const PAGE_BACKGROUND_PATHS = ['/account', '/message', '/dynamic', '/dynamicDetail', '/video'];
 
 export function getPageBackgroundEnabled() {
   const stored = localStorage.getItem(PAGE_BACKGROUND_MODE_KEY);
@@ -19,11 +19,13 @@ export function applyPageBackground(userInformation) {
   const backgroundUrl = userInformation?.pageBackgroundAddress || userInformation?.pageBackgroundUrl;
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
   const supportedPage = PAGE_BACKGROUND_PATHS.some(page => path === page || path.startsWith(`${page}/`));
-  const enabled = supportedPage && getPageBackgroundEnabled() && Boolean(backgroundUrl);
+  const visible = supportedPage && Boolean(backgroundUrl);
+  const enabled = visible && getPageBackgroundEnabled();
   const root = document.documentElement;
 
+  root.classList.toggle('page-background-visible', visible);
   root.classList.toggle('page-background-enabled', enabled);
-  if (!enabled) {
+  if (!visible) {
     root.style.removeProperty('--page-background-image');
     return;
   }

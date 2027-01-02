@@ -76,7 +76,7 @@ body:has(.message-page) {
     min-width: 0;
 }
 
-html.page-background-enabled body {
+html.page-background-visible body {
     background-color: var(--fill-soft);
     background-image: var(--page-background-image);
     background-position: center;
@@ -85,26 +85,89 @@ html.page-background-enabled body {
     background-attachment: fixed;
 }
 
-html.page-background-enabled :is(.account-page, .message-page, .library-page, .dynamic-page, .search-page, .creator-center) {
+html.page-background-visible :is(.account-page, .message-page, .dynamic-page, .dynamic-detail-page-container, .video-page) {
     background: transparent !important;
 }
 
-html.page-background-enabled .account-aside,
-html.page-background-enabled .account-body,
-html.page-background-enabled .message-page :is(.aside-container, .whisper-container, .reply-container, .at-container, .love-container, .config-container),
-html.page-background-enabled .creator-center .contribute-aside,
-html.page-background-enabled .search-page .searchShell,
-html.page-background-enabled .search-page .search-filters,
-html.page-background-enabled .dynamic-page :is(.authors, .composer, .timeline-controls) {
-    background-color: rgba(255, 255, 255, .92) !important;
+html.page-background-enabled :is(.dynamic-page, .dynamic-detail-page-container) {
+    --dynamic-surface: rgba(255, 255, 255, .8);
+    --dynamic-surface-inner: rgba(255, 255, 255, .5);
 }
 
-html.page-background-enabled .library--logged-out {
-    background-color: rgba(255, 255, 255, .92) !important;
+html.page-background-enabled .video-page .video-head {
+    background-color: rgba(255, 255, 255, .86) !important;
 }
 
-html.page-background-enabled .library :is(.control-container, .library-video) {
-    background-color: rgba(255, 255, 255, .92) !important;
+html.page-background-enabled .video-page :is(.video-detail-heading, .up-video-play-bottom-video-scrolling-container, .up-video-controls-container, .scrolling-list-container, .autoPlayVideo2-container, .video-content-container, .video-tage-container, .video-discussion) {
+    background-color: rgba(255, 255, 255, .8) !important;
+}
+
+html.page-background-enabled .video-page .scrolling-list-container :is(.scrolling-list-item-top, .scrolling-list-item-bottom-container, .el-collapse-item__header, .el-collapse-item__wrap) {
+    background-color: transparent !important;
+}
+
+html.page-background-enabled .video-page :is(.up-video-play-bottom-video-open-scrolling-container, .comment-form, .comment-form .post-editor) {
+    background-color: rgba(255, 255, 255, .5) !important;
+}
+
+html.page-background-enabled .message-page :is(.aside-container, .whisper-container, .reply-container, .at-container, .love-container, .config-container) {
+    background-color: rgba(255, 255, 255, .86) !important;
+}
+
+html.page-background-enabled .dynamic-page :is(.authors, .composer, .timeline-controls, .image-post-card, .app-empty-state),
+html.page-background-enabled .dynamic-detail-page-container .app-empty-state,
+html.page-background-enabled :is(.dynamic-page, .dynamic-detail-page-container) .home-post {
+    background-color: var(--dynamic-surface) !important;
+}
+
+html.page-background-enabled :is(.dynamic-page, .dynamic-detail-page-container) .discussion {
+    background-color: transparent !important;
+}
+
+html.page-background-enabled .dynamic-page .composer-title .el-input__wrapper {
+    background-color: var(--dynamic-surface-inner) !important;
+}
+
+html.page-background-enabled :is(.dynamic-page, .dynamic-detail-page-container) :is(.post-editor, .post-video) {
+    background-color: var(--dynamic-surface-inner) !important;
+}
+
+html.page-background-enabled :is(.dynamic-page, .dynamic-detail-page-container) .discussion .app-empty-state {
+    border-color: transparent;
+    background-color: transparent !important;
+}
+
+html.page-background-enabled .message-page .whisper-container .message-content-container,
+html.page-background-enabled .message-page .whisper-container .message-send-container {
+    background-color: rgba(255, 255, 255, .5) !important;
+}
+
+html.page-background-enabled .message-page :is(.reply-container, .at-container, .love-container) .app-empty-state.app-empty-state--compact {
+    background: rgba(255, 255, 255, .5) !important;
+}
+
+html.page-background-enabled .message-page :is(.reply-item, .at-item, .love-item) {
+    background-color: rgba(255, 255, 255, .5) !important;
+}
+
+html.page-background-enabled .message-page .config-container .config {
+    background-color: rgba(255, 255, 255, .5) !important;
+}
+
+html.page-background-enabled .account-aside {
+    background-color: rgba(225, 226, 229, .82) !important;
+}
+
+html.page-background-enabled .account-body {
+    background-color: rgba(255, 255, 255, .82) !important;
+}
+
+html.page-background-visible:not(.page-background-enabled) .account-aside {
+    background-color: rgb(225, 226, 229) !important;
+}
+
+html.page-background-visible:not(.page-background-enabled) .account-body {
+    background-color: #fff !important;
 }
 
 /* 图标统一规则：固定成正方形盒子 + object-fit:contain。

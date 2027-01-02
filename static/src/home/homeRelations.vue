@@ -16,7 +16,8 @@
         :description="loadError" action-text="重新加载" @action="loadRelations"/>
       <template v-else>
         <div v-if="users.length" class="relations-grid" role="list">
-          <div v-for="user in users" :key="user.id" class="relation" role="listitem">
+          <div v-for="(user, index) in users" :key="user.id" class="relation"
+            :class="{ 'relation-new-fan': isNewFan(index) }" role="listitem">
             <UserHoverCard :user-id="Number(user.id) || 0" :avatar="user.avatarAddress || ''" :nickname="user.userName || ''" :avatar-size="60">
               <template #reference>
                 <a :href="'./home?userId=' + user.id" target="_blank" rel="noopener noreferrer" :aria-label="`${user.userName}的个人空间`"><img :src="user.avatarAddress" alt=""></a>
@@ -75,7 +76,16 @@ const messagingId = ref(null);
 const pageNum = ref(1);
 const keyword = ref('');
 const appliedKeyword = ref('');
+const newFanCountToHighlight = ref(0);
 let requestId = 0;
+let hasCapturedNewFanCount = false;
+
+function isNewFan(index) {
+  return props.type === 9
+    && store.userId === homeUserId
+    && !appliedKeyword.value
+    && (pageNum.value - 1) * 24 + index < newFanCountToHighlight.value;
+}
 
 function search() {
   pageNum.value = 1;
@@ -87,10 +97,6 @@ function changeMenu(menu) {
   if (store.userId !== homeUserId && !(menu === 8 ? profile.publicFollowList : profile.publicFansList)) {
     ElMessage.warning('由于该用户隐私设置，列表不可见');
     return;
-  }
-  // 当查看粉丝列表时标记已读（后端更新 last_view_fans_count）
-  if (menu === 9 && store.userId === homeUserId) {
-    socialApi.markFansViewed(homeUserId).catch(() => {});
   }
   store.setHomeMenu(menu, homeUserId, true);
 }
@@ -105,6 +111,18 @@ async function loadRelations() {
     if (current !== requestId) return;
     users.value = res.data.data.records;
     total.value = res.data.data.total;
+    if (props.type === 9 && store.userId === homeUserId) {
+      if (!hasCapturedNewFanCount) {
+        newFanCountToHighlight.value = Math.max(0, Number(store.homeUserInformation.newFansCount) || 0);
+        hasCapturedNewFanCount = true;
+      }
+      socialApi.markFansViewed(homeUserId).then(() => {
+        store.setHomeUserInformation({ ...store.homeUserInformation, newFansCount: 0 });
+        store.setUserInformation({ ...store.userInformation, newFansCount: 0 });
+      }).catch(error => {
+        ElMessage.error(error.message);
+      });
+    }
   } catch (error) {
     if (current === requestId) {
       users.value = [];
@@ -183,6 +201,11 @@ h2 { margin: 0 0 20px; font-size: 24px; }
 .el-input { max-width: 260px; margin-bottom: 16px; }
 .relations-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px; }
 .relation { box-sizing: border-box; display: grid; grid-template-columns: 48px minmax(0, 1fr); align-content: start; align-items: start; gap: 10px 12px; min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.relation-new-fan { animation: new-fan-highlight 6s ease forwards; }
+@keyframes new-fan-highlight {
+  0% { background-color: #e3f5f0; }
+  100% { background-color: transparent; }
+}
 .relation > .user-hover { grid-column: 1; grid-row: 1 / span 2; border-radius: 50%; }
 .relation > .user-hover > a { display: block; border-radius: 50%; }
 .relation img { display: block; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }

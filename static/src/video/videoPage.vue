@@ -2461,6 +2461,14 @@ export default {
       videoCollectClickFlag: false,
       collectName: [],
     });
+    watch(
+      () => store.selectUpVideo?.isFansFlag,
+      (value) => {
+        if (value !== undefined && value !== null) {
+          SelectVideoByIdVo.isFansFlag = Number(value);
+        }
+      },
+    );
     const isDeleteFollowFlag = ref(0);
     const videoFeatureShowFlag = ref(true);
     const upVideoProgressImg = ref(false);
@@ -4070,6 +4078,7 @@ export default {
     //连击
     const StartThreeTime = ref(0);
     let intervalId;
+    let threeLongPressHandled = false;
     function startThree(a) {
       if (a === 1) {
         clearInterval(intervalId);
@@ -4078,6 +4087,7 @@ export default {
       }
 
       StartThreeTime.value = Date.now();
+      threeLongPressHandled = false;
       intervalId = setInterval(() => {
         endThree(intervalId);
       }, 150);
@@ -4107,14 +4117,15 @@ export default {
       }
       //发送连击请求
       if (endThreeTime >= 3000) {
+        if (threeLongPressHandled) return;
+        threeLongPressHandled = true;
+        clearInterval(intervalId);
         if (store.userId === null) {
           loginDialogVisibleFlag.value =
             loginDialogVisibleFlag.value === 0 ? 1 : 0;
           return;
         }
 
-        //清除定时器
-        clearInterval(intervalId);
         const updated = await getLTCAxios();
         if (!updated) {
           threeAnmationBeforeFlag.value = false;
@@ -8063,7 +8074,6 @@ a:hover {
 }
 
 .video-page .up-video-controls-container .up-video-controls-span:hover {
-  background: var(--brand-soft);
   color: var(--brand);
   transform: translateY(-1px);
   transition: all 0.3s ease;
@@ -8182,7 +8192,6 @@ a:hover {
 }
 .video-page .video-stage > .up-video-play-bottom-video-scrolling-container {
   min-height: 54px;
-  border-radius: 0 0 12px 12px;
   z-index: 6;
 }
 .video-page .video-stage > .up-video-play-bottom-video-scrolling-container > .up-video-play-bottom-video-close-scrolling-container,

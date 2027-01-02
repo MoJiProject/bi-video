@@ -385,7 +385,7 @@ onUnmounted(() => { generation++; });
 .heading :deep(.el-radio-button.is-active .el-radio-button__inner) { background: #fff; color: var(--brand-hover); box-shadow: 0 1px 4px rgba(28, 35, 33, .08); }
 .heading :deep(.el-radio-button__original-radio:focus-visible + .el-radio-button__inner) { outline: 2px solid var(--brand); outline-offset: 1px; }
 h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 600; }
-.comment-total { padding: 3px 8px; border-radius: 7px; background: var(--fill-soft); color: var(--ink-2); font-size: 12px; font-weight: 400; }
+.comment-total { padding: 3px 8px; border-radius: 7px; background: transparent; color: var(--ink-2); font-size: 12px; font-weight: 600; }
 .comment-form { width: 100%; min-width: 0; margin: 0; }
 .comment-form > .el-tag { margin-bottom: 10px; }
 .comment-upload { position: relative; }

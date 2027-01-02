@@ -1,24 +1,12 @@
 <template>
   <main class="feed" ref="feedRef">
-    <header class="feed-heading">
-      <h1>动态</h1>
-    </header>
     <section class="feed-layout" :class="{ 'is-public': !store.userId }">
       <aside v-if="store.userId" class="authors" aria-label="动态作者筛选">
         <div class="authors-heading"><h2>关注的创作者</h2><span>{{ authors.length }}</span></div>
         <nav class="author-list">
-          <button type="button" :class="{ active: scope === 'following' && !targetUserId }"
-                  :aria-pressed="scope === 'following' && !targetUserId" @click="selectAuthor(null)">
-            <span class="author-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v2"/></svg></span>
-            <span class="author-name">全部关注</span>
-          </button>
-          <button type="button" :class="{ active: targetUserId === store.userId }"
-                  :aria-pressed="targetUserId === store.userId" @click="selectAuthor(store.userId)">
-            <span class="author-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span>
-            <span class="author-name">我的动态</span>
-          </button>
           <button v-for="author in authors" :key="author.userId" type="button"
-                  :class="{ active: targetUserId === author.userId }" :aria-pressed="targetUserId === author.userId"
+                  :class="{ active: scope === 'following' && targetUserId === author.userId }"
+                  :aria-pressed="scope === 'following' && targetUserId === author.userId"
                   @click="selectAuthor(author.userId)">
             <img :src="author.avatarUrl" alt=""><span class="author-name" :title="author.nickname">{{ author.nickname }}</span>
             <span v-if="author.unreadCount" class="dynamic-unread-number">{{ author.unreadCount > 99 ? '99+' : author.unreadCount }}</span>
@@ -61,9 +49,10 @@
           </div>
         </section>
         <section class="timeline-controls" aria-labelledby="timeline-heading">
-          <div class="timeline-heading"><h2 id="timeline-heading">动态列表</h2></div>
+          <div class="timeline-heading"><h2 id="timeline-heading">动态筛选</h2></div>
           <div class="filters">
-            <el-radio-group v-model="scope" class="scope-tabs" aria-label="动态范围">
+            <el-radio-group v-model="scope" class="scope-tabs" aria-label="动态范围" @change="selectScope">
+              <el-radio-button value="mine" :disabled="!store.userId">我的动态</el-radio-button>
               <el-radio-button value="following" :disabled="!store.userId">关注动态</el-radio-button>
               <el-radio-button value="public">公开动态</el-radio-button>
             </el-radio-group>
@@ -200,6 +189,9 @@ function selectAuthor(id) {
   targetUserId.value = id;
   scope.value = 'following';
 }
+function selectScope(value) {
+  targetUserId.value = value === 'mine' ? store.userId || null : null;
+}
 async function upload(event) {
   const files = Array.from(event.target.files);
   if (files.length > 9 - images.value.length) { ElMessage.warning('最多上传 9 张图片'); event.target.value = ''; return; }
@@ -243,7 +235,6 @@ async function publish() {
   } finally { publishing.value = false; uploading.value = false; }
 }
 watch([scope, targetUserId, type, sortOrder], reload);
-watch(scope, value => { if (value === 'public') targetUserId.value = null; });
 watch(() => store.userId, async id => {
   clearInterval(reminderTimer);
   authors.value = []; targetUserId.value = null;
@@ -265,15 +256,13 @@ onUnmounted(() => { active = false; generation++; clearInterval(reminderTimer); 
 <style scoped>
 .feed { --el-color-primary: var(--brand); box-sizing: border-box; width: 100%; min-width: 0; max-width: var(--page-max); margin: auto; padding: 32px var(--page-pad) 56px; color: var(--ink); }
 .feed *, .feed *::before, .feed *::after { box-sizing: border-box; }
-.feed-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; margin-bottom: 28px; padding: 4px 0 24px; border-bottom: 1px solid var(--line); }
-.feed-heading h1 { margin: 0; font-size: clamp(28px, 3vw, 38px); letter-spacing: -.04em; }
 .write-button svg, .image-upload svg, .new-posts svg { width: var(--icon-sm); height: var(--icon-sm); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .feed-layout { display: grid; grid-template-columns: clamp(190px, 16vw, 240px) minmax(0, 1fr); align-items: start; gap: 24px; }
 .feed-layout.is-public { grid-template-columns: minmax(0, 1fr); }
 .authors { position: sticky; top: calc(var(--head-h) + 24px); min-width: 0; padding: 18px 12px 14px; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
 .authors-heading { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 24px; padding: 0 4px 12px; }
 .authors-heading h2 { min-width: 0; margin: 0; font-size: 14px; font-weight: 600; line-height: 22px; }
-.authors-heading > span { box-sizing: border-box; display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 24px; height: 24px; margin: 0; padding: 0 7px; border-radius: 7px; background: var(--fill-soft); color: var(--ink-3); font-size: 12px; font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; }
+.authors-heading > span { box-sizing: border-box; display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 24px; height: 24px; margin: 0; padding: 0 7px; border-radius: 7px; background: transparent; color: var(--ink-2); font-size: 12px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
 .author-list { display: flex; flex-direction: column; gap: 5px; max-height: max(180px, calc(100dvh - var(--head-h) - 120px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .author-list button { box-sizing: border-box; display: flex; flex: none; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 48px; margin: 0; padding: 7px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink-2); font-family: var(--el-font-family, sans-serif); font-size: 13px; font-weight: 400; line-height: 20px; text-align: left; cursor: pointer; }
 .author-list button:hover { background: var(--fill-soft); transition: all 0.3s ease; }
@@ -342,7 +331,6 @@ onUnmounted(() => { active = false; generation++; clearInterval(reminderTimer); 
 }
 @media (max-width: 640px) {
   .feed { padding-top: 20px; padding-bottom: 32px; }
-  .feed-heading { gap: 14px; margin-bottom: 18px; padding-bottom: 18px; }
   .authors { padding: 12px 10px 6px; border-radius: 14px; }
   .composer, .timeline-controls { padding: 16px; border-radius: 16px; }
   .composer-heading { margin-bottom: 16px; }

@@ -2,7 +2,6 @@
   <main class="detail">
     <header class="detail-heading">
       <a href="/dynamic"><span aria-hidden="true">←</span> 返回动态</a>
-      <h1>动态详情</h1>
     </header>
     <loadingIndicator v-if="loading"/>
     <template v-else-if="dynamic">
@@ -41,14 +40,12 @@ watch(() => store.deleteFlag, value => { if (value === id.value) { generation++;
 </script>
 <style scoped>
 .detail { --el-color-primary: var(--brand); box-sizing: border-box; display: grid; gap: 18px; width: 100%; min-width: 0; max-width: var(--page-max); margin: auto; padding: 28px var(--page-pad) 48px; color: var(--ink); }
-.detail-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.detail-heading { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 .detail-heading > a { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; color: var(--brand); font-size: 13px; text-decoration: none; }
 .detail-heading > a:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
-.detail-heading h1 { margin: 0; font-size: 24px; font-weight: 600; }
 @media (max-width: 640px) {
   .detail { gap: 14px; padding-top: 18px; padding-bottom: 32px; }
   .detail-heading { padding-bottom: 16px; }
-  .detail-heading h1 { font-size: 20px; }
 }
 </style>
 <style lang="scss" scoped src="./dynamicPost.scss"></style>

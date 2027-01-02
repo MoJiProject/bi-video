@@ -212,7 +212,9 @@ async function toggleFollow() {
     if (typeof profile.value.followerCount === 'number') {
       profile.value.followerCount = Math.max(0, profile.value.followerCount + Number(result.following) - Number(previous));
     }
-    store.setAddFollowFlag(result.following ? 1 : 2);
+    if (String(store.selectUpVideo?.upUser?.id) === String(props.userId)) {
+      store.selectUpVideo.isFansFlag = result.following ? 1 : 0;
+    }
   } catch (error) {
     if (current === generation) ElMessage.error(error.message);
   } finally {

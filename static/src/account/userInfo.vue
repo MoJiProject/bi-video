@@ -27,6 +27,59 @@
                 placeholder="请选择日期"
                 />
             </div>
+            <div class="content page-background-content">
+                <span class="label">页面背景图:</span>
+                <div>
+                    <el-upload
+                        class="page-background-upload"
+                        action=""
+                        accept="image/jpeg,image/png,image/gif"
+                        :auto-upload="false"
+                        :limit="1"
+                        v-model:file-list="pageBackgroundFileList"
+                        :disabled="saving"
+                        :on-change="selectPageBackground"
+                        :on-remove="removePageBackground"
+                        :on-preview="previewPageBackground"
+                    >
+                        <template #file="{ file }">
+                            <div class="page-background-file-row">
+                                <button
+                                    type="button"
+                                    class="page-background-file-name"
+                                    :title="file.name"
+                                    @click.stop="previewPageBackground(file)"
+                                >
+                                    <el-icon><Document /></el-icon>
+                                    <span>{{ file.name }}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="page-background-file-remove"
+                                    aria-label="移除页面背景图"
+                                    :disabled="saving"
+                                    @click.stop="removePageBackground"
+                                >
+                                    <el-icon><Close /></el-icon>
+                                </button>
+                            </div>
+                        </template>
+                        <el-button v-if="!pageBackgroundFileList.length" type="primary" size="small" :disabled="saving">
+                            <el-icon><Upload /></el-icon>
+                            <span>上传</span>
+                        </el-button>
+                    </el-upload>
+                </div>
+            </div>
+            <div class="content" @click.stop>
+                <span class="label" @click.stop>背景图片模式:</span>
+                <el-switch
+                    class="page-background-mode-switch"
+                    v-model="pageBackgroundEnabled"
+                    :disabled="!store.userInformation.pageBackgroundAddress && !pageBackgroundFile"
+                    @click.stop
+                />
+            </div>
             <div class="content" v-if="store.userNameColorSettable">
                 <span class="label">名字颜色:</span>
                 <div class="name-color-row">
@@ -54,35 +107,47 @@
         <div class="btn-container">
              <button v-debounce :disabled="saving" @click="submitChange">{{ saving ? "保存中..." : "保存" }}</button>
         </div>
-        <section class="page-background-setting">
-            <div class="page-background-heading">页面背景图</div>
-            <div class="page-background-controls">
-                <label class="page-background-file">
-                    选择图片
-                    <input type="file" accept="image/jpeg,image/png,image/gif" :disabled="pageBackgroundLoading" @change="uploadPageBackground">
-                </label>
-                <span class="page-background-file-name">{{ pageBackgroundFileName }}</span>
-                <label class="page-background-toggle" :class="{ disabled: !store.userInformation.pageBackgroundAddress }">
-                    <input type="checkbox" v-model="pageBackgroundEnabled" :disabled="!store.userInformation.pageBackgroundAddress" @change="togglePageBackground">
-                    <span>开启页面背景</span>
-                </label>
-            </div>
-        </section>
+        <el-image
+            v-if="pageBackgroundPreviewUrl"
+            ref="pageBackgroundImageRef"
+            :src="pageBackgroundPreviewUrl"
+            :preview-src-list="pageBackgroundPreviewUrl ? [pageBackgroundPreviewUrl] : []"
+            :preview-teleported="true"
+            class="page-background-image-viewer"
+        />
     </div>
   </template>
   
 <script setup>
 import { useGlobalStore } from "@/store/store";
-import { ref } from "vue";
+import { nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
+import { Close, Document, Upload } from "@element-plus/icons-vue";
 import { updateAccount, uploadPageBackground as uploadPageBackgroundApi } from "@/api/user/index";
-import { applyPageBackground, getPageBackgroundEnabled, setPageBackgroundEnabled } from "../utils/pageBackground";
+import { getPageBackgroundEnabled, setPageBackgroundEnabled } from "../utils/pageBackground";
 
 const store = useGlobalStore();
 const radioFlag = ref(store.userInformation.gender ?? 0);//0保密 1男 2女
 const pageBackgroundEnabled = ref(getPageBackgroundEnabled());
-const pageBackgroundLoading = ref(false);
-const pageBackgroundFileName = ref(store.userInformation.pageBackgroundAddress ? "已上传页面背景图" : "未选择文件");
+const pageBackgroundFile = ref(null);
+const pageBackgroundImageRef = ref(null);
+const pageBackgroundPreviewUrl = ref("");
+const temporaryPageBackgroundPreviewUrl = ref("");
+const pageBackgroundFileList = ref([]);
+
+watch(
+    () => store.userInformation.pageBackgroundAddress,
+    (address) => {
+        if (pageBackgroundFile.value) return;
+        pageBackgroundFileList.value = address ? [savedPageBackgroundFile(address)] : [];
+    },
+    { immediate: true },
+);
+
+function savedPageBackgroundFile(url) {
+    const name = decodeURIComponent(url.split("/").pop() || "页面背景图");
+    return { name, url, status: "success", uid: -Date.now() };
+}
 
 //名字颜色本地预设色板
 const nameColorPresets = [
@@ -132,45 +197,83 @@ async function submitChange() {
         });
         store.userInformation.userName = nickname;
         store.userInformation.gender = radioFlag.value;
-        ElMessage.success("修改成功");
     } catch (error) {
         ElMessage.error(error.message || "保存个人信息失败");
+        saving.value = false;
+        return;
+    }
+
+    try {
+        if (pageBackgroundFile.value) {
+            const response = await uploadPageBackgroundApi(store.token, pageBackgroundFile.value);
+            const url = response.data.data.url;
+            store.userInformation.pageBackgroundAddress = url;
+            pageBackgroundFile.value = null;
+            pageBackgroundFileList.value = [savedPageBackgroundFile(url)];
+        }
+        if (!pageBackgroundFileList.value.length && store.userInformation.pageBackgroundAddress) {
+            pageBackgroundFileList.value = [savedPageBackgroundFile(store.userInformation.pageBackgroundAddress)];
+        }
+        const hasPageBackground = Boolean(store.userInformation.pageBackgroundAddress);
+        pageBackgroundEnabled.value = hasPageBackground && pageBackgroundEnabled.value;
+        setPageBackgroundEnabled(pageBackgroundEnabled.value, store.userInformation);
+        ElMessage.success("修改成功");
+    } catch (error) {
+        ElMessage.error(error.message || "个人信息已保存，但页面背景设置保存失败");
     } finally {
         saving.value = false;
     }
 }
 
-async function uploadPageBackground(event) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    if (!["image/jpeg", "image/png", "image/gif"].includes(file.type)) {
+function selectPageBackground(file, fileList) {
+    const rawFile = file.raw;
+    if (!rawFile) return;
+    if (!["image/jpeg", "image/png", "image/gif"].includes(rawFile.type)) {
+        pageBackgroundFileList.value = [];
         ElMessage.warning("页面背景图仅支持 JPG、PNG 或 GIF 格式");
         return;
     }
-    if (file.size > 10 * 1024 * 1024) {
+    if (rawFile.size > 10 * 1024 * 1024) {
+        pageBackgroundFileList.value = [];
         ElMessage.warning("页面背景图不能超过10M");
         return;
     }
+    pageBackgroundFile.value = rawFile;
+    pageBackgroundFileList.value = fileList;
+}
 
-    pageBackgroundLoading.value = true;
-    pageBackgroundFileName.value = file.name;
-    try {
-        const response = await uploadPageBackgroundApi(store.token, file);
-        store.userInformation.pageBackgroundAddress = response.data.data.url;
-        applyPageBackground(store.userInformation);
-        ElMessage.success("页面背景图上传成功");
-    } catch (error) {
-        pageBackgroundFileName.value = store.userInformation.pageBackgroundAddress ? "已上传页面背景图" : "未选择文件";
-        ElMessage.error(error.message || "页面背景图上传失败");
-    } finally {
-        pageBackgroundLoading.value = false;
+function removePageBackground() {
+    pageBackgroundFile.value = null;
+    pageBackgroundFileList.value = [];
+}
+
+async function previewPageBackground(file) {
+    if (temporaryPageBackgroundPreviewUrl.value) {
+        URL.revokeObjectURL(temporaryPageBackgroundPreviewUrl.value);
+        temporaryPageBackgroundPreviewUrl.value = "";
+    }
+    if (file.url) {
+        pageBackgroundPreviewUrl.value = file.url;
+    } else if (file.raw) {
+        temporaryPageBackgroundPreviewUrl.value = URL.createObjectURL(file.raw);
+        pageBackgroundPreviewUrl.value = temporaryPageBackgroundPreviewUrl.value;
+    } else {
+        ElMessage.error("无法预览该图片");
+        return;
+    }
+    await nextTick();
+    pageBackgroundImageRef.value?.showPreview();
+}
+
+function closePageBackgroundPreview() {
+    pageBackgroundPreviewUrl.value = "";
+    if (temporaryPageBackgroundPreviewUrl.value) {
+        URL.revokeObjectURL(temporaryPageBackgroundPreviewUrl.value);
+        temporaryPageBackgroundPreviewUrl.value = "";
     }
 }
 
-function togglePageBackground() {
-    setPageBackgroundEnabled(pageBackgroundEnabled.value, store.userInformation);
-}
+onBeforeUnmount(closePageBackgroundPreview);
 
 </script>
   
@@ -358,6 +461,100 @@ position: relative;
 
     }
 }
+.page-background-upload{
+    position: relative;
+    width: min(100%, 420px);
+    min-width: 0;
+    height: 30px;
+    :deep(.el-button){
+        height: 30px;
+        padding: 6px 18px;
+        gap: 6px;
+    }
+    :deep(.el-upload-list){
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        min-width: 0;
+    }
+    :deep(.el-upload-list__item){
+        display: flex;
+        align-items: center;
+        width: 100%;
+        max-width: 100%;
+        height: 30px;
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        min-width: 0;
+    }
+}
+.page-background-file-row{
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+}
+.page-background-file-name{
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    color: var(--el-text-color-regular);
+    font: inherit;
+    font-size: 12px;
+    line-height: 16px;
+    text-align: left;
+    cursor: pointer;
+    span{
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    &:hover{
+        color: var(--el-color-primary);
+    }
+}
+.page-background-file-remove{
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--el-text-color-secondary);
+    cursor: pointer;
+    &:hover:not(:disabled){
+        color: var(--el-color-danger);
+    }
+    &:disabled{
+        cursor: not-allowed;
+    }
+}
+.page-background-content{
+    align-items: center !important;
+}
+.page-background-mode-switch{
+    justify-self: start;
+    align-self: center;
+    width: auto;
+}
+.page-background-image-viewer{ display: none; }
 .btn-container{
     display: flex;
     justify-content: center;
@@ -392,70 +589,6 @@ position: relative;
     button:disabled{
         cursor: wait;
         opacity: .7;
-    }
-}
-
-.page-background-setting{
-    margin: 0 clamp(16px, 4vw, 40px) 28px;
-    padding: 16px;
-    border: 1px solid #e1e8e5;
-    border-radius: 10px;
-    background: rgba(244, 247, 246, .8);
-
-    .page-background-heading{
-        margin-bottom: 12px;
-        color: #45504c;
-        font-size: 14px;
-        font-weight: 600;
-    }
-
-    .page-background-controls{
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 10px 14px;
-    }
-
-    .page-background-file{
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 36px;
-        padding: 0 14px;
-        border-radius: 6px;
-        background: #0E9C85;
-        color: #fff;
-        font-size: 13px;
-        cursor: pointer;
-
-        input{
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            opacity: 0;
-            cursor: pointer;
-        }
-    }
-
-    .page-background-file-name{
-        min-width: 0;
-        color: #68736f;
-        font-size: 12px;
-        overflow-wrap: anywhere;
-    }
-
-    .page-background-toggle{
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        color: #45504c;
-        font-size: 13px;
-        cursor: pointer;
-
-        input{ accent-color: #0E9C85; }
-        &.disabled{ color: #a0aaa6; cursor: not-allowed; }
     }
 }
 

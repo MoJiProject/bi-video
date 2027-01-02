@@ -979,7 +979,6 @@
     padding: 12px;
     border: 1px solid var(--line);
     border-top: 0;
-    border-radius: 0 0 16px 16px;
     color: var(--ink-2);
     background: var(--bg, #fff);
     box-shadow: none;
@@ -1456,7 +1455,6 @@
     border: 0;
     border-bottom: 1px solid var(--line);
     border-radius: 0;
-    background: transparent;
     flex-wrap: nowrap;
   }
 
@@ -1503,7 +1501,6 @@
     transition: color .2s ease, background-color .2s ease, transform .2s ease;
   }
   .addWaitWatch .wait-watch-info:hover {
-    background: var(--brand-soft);
     color: var(--brand);
     transform: translateY(-1px);
     transition: all 0.3s ease;
@@ -2627,15 +2624,16 @@
 
   .video-content-container,
   .video-tage-container {
-    margin: 0;
+    margin: -20px 0 0;
     padding: 20px;
     border: 1px solid var(--line);
-    border-radius: 16px;
     background: var(--bg, #fff);
     box-shadow: none;
   }
 
   .video-content-container {
+    border-top: 0;
+    border-radius: 0;
     height: auto;
     font-size: 14px;
     line-height: 1.8;
@@ -2645,7 +2643,7 @@
     max-height: 132px;
   }
   .video-content-container-switch {
-    margin: -12px 0 0;
+    margin: -20px 0 0;
     padding: 0 20px;
   }
   .video-tage-container {
@@ -2695,6 +2693,11 @@
     }
     .video-body {
       gap: 14px;
+    }
+    .video-content-container,
+    .video-content-container-switch,
+    .video-tage-container {
+      margin-top: -14px;
     }
     .video-detail-heading {
       padding: 16px;
