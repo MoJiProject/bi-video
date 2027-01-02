@@ -54,6 +54,20 @@
         <div class="btn-container">
              <button v-debounce :disabled="saving" @click="submitChange">{{ saving ? "保存中..." : "保存" }}</button>
         </div>
+        <section class="page-background-setting">
+            <div class="page-background-heading">页面背景图</div>
+            <div class="page-background-controls">
+                <label class="page-background-file">
+                    选择图片
+                    <input type="file" accept="image/jpeg,image/png,image/gif" :disabled="pageBackgroundLoading" @change="uploadPageBackground">
+                </label>
+                <span class="page-background-file-name">{{ pageBackgroundFileName }}</span>
+                <label class="page-background-toggle" :class="{ disabled: !store.userInformation.pageBackgroundAddress }">
+                    <input type="checkbox" v-model="pageBackgroundEnabled" :disabled="!store.userInformation.pageBackgroundAddress" @change="togglePageBackground">
+                    <span>开启页面背景</span>
+                </label>
+            </div>
+        </section>
     </div>
   </template>
   
@@ -61,10 +75,14 @@
 import { useGlobalStore } from "@/store/store";
 import { ref } from "vue";
 import { ElMessage } from "element-plus";
-import { updateAccount } from "@/api/user/index";
+import { updateAccount, uploadPageBackground as uploadPageBackgroundApi } from "@/api/user/index";
+import { applyPageBackground, getPageBackgroundEnabled, setPageBackgroundEnabled } from "../utils/pageBackground";
 
 const store = useGlobalStore();
 const radioFlag = ref(store.userInformation.gender ?? 0);//0保密 1男 2女
+const pageBackgroundEnabled = ref(getPageBackgroundEnabled());
+const pageBackgroundLoading = ref(false);
+const pageBackgroundFileName = ref(store.userInformation.pageBackgroundAddress ? "已上传页面背景图" : "未选择文件");
 
 //名字颜色本地预设色板
 const nameColorPresets = [
@@ -122,6 +140,37 @@ async function submitChange() {
     }
 }
 
+async function uploadPageBackground(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/gif"].includes(file.type)) {
+        ElMessage.warning("页面背景图仅支持 JPG、PNG 或 GIF 格式");
+        return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+        ElMessage.warning("页面背景图不能超过10M");
+        return;
+    }
+
+    pageBackgroundLoading.value = true;
+    pageBackgroundFileName.value = file.name;
+    try {
+        const response = await uploadPageBackgroundApi(store.token, file);
+        store.userInformation.pageBackgroundAddress = response.data.data.url;
+        applyPageBackground(store.userInformation);
+        ElMessage.success("页面背景图上传成功");
+    } catch (error) {
+        pageBackgroundFileName.value = store.userInformation.pageBackgroundAddress ? "已上传页面背景图" : "未选择文件";
+        ElMessage.error(error.message || "页面背景图上传失败");
+    } finally {
+        pageBackgroundLoading.value = false;
+    }
+}
+
+function togglePageBackground() {
+    setPageBackgroundEnabled(pageBackgroundEnabled.value, store.userInformation);
+}
 
 </script>
   
@@ -343,6 +392,70 @@ position: relative;
     button:disabled{
         cursor: wait;
         opacity: .7;
+    }
+}
+
+.page-background-setting{
+    margin: 0 clamp(16px, 4vw, 40px) 28px;
+    padding: 16px;
+    border: 1px solid #e1e8e5;
+    border-radius: 10px;
+    background: rgba(244, 247, 246, .8);
+
+    .page-background-heading{
+        margin-bottom: 12px;
+        color: #45504c;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .page-background-controls{
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+    }
+
+    .page-background-file{
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 36px;
+        padding: 0 14px;
+        border-radius: 6px;
+        background: #0E9C85;
+        color: #fff;
+        font-size: 13px;
+        cursor: pointer;
+
+        input{
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+    }
+
+    .page-background-file-name{
+        min-width: 0;
+        color: #68736f;
+        font-size: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .page-background-toggle{
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: #45504c;
+        font-size: 13px;
+        cursor: pointer;
+
+        input{ accent-color: #0E9C85; }
+        &.disabled{ color: #a0aaa6; cursor: not-allowed; }
     }
 }
 

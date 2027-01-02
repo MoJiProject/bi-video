@@ -21,8 +21,13 @@ import java.util.UUID;
 @Service
 public class MediaStorageService {
     private final Path root;
-    public MediaStorageService(@Value("${file.upload.root:../static/public/upload}") String directory) {
+    private final Path pageBackgroundDirectory;
+    public MediaStorageService(@Value("${file.upload.root:../static/public/upload}") String directory,
+                               @Value("${file.upload.page-background:}") String pageBackgroundDirectory) {
         root = Path.of(directory).toAbsolutePath().normalize();
+        this.pageBackgroundDirectory = pageBackgroundDirectory.isBlank()
+                ? root.resolve("page-background")
+                : Path.of(pageBackgroundDirectory).toAbsolutePath().normalize();
     }
 
     public String store(MultipartFile file, String category, Long userId) {
@@ -34,7 +39,7 @@ public class MediaStorageService {
         try {
             String extension = video ? videoExtension(file) : imageExtension(file);
             String name = userId + "_" + UUID.randomUUID() + "." + extension;
-            Path directory = root.resolve(category);
+            Path directory = "page-background".equals(category) ? pageBackgroundDirectory : root.resolve(category);
             Files.createDirectories(directory);
             try (InputStream input = file.getInputStream()) {
                 Files.copy(input, directory.resolve(name));
@@ -47,8 +52,14 @@ public class MediaStorageService {
 
     public void delete(String url, Long userId) {
         if (url == null || url.isBlank() || userId == null || !url.startsWith("/upload/")) return;
-        Path candidate = root.resolve(url.substring("/upload/".length())).normalize();
-        if (!candidate.startsWith(root)) return;
+        String relativePath = url.substring("/upload/".length());
+        Path baseDirectory = relativePath.startsWith("page-background/")
+                ? pageBackgroundDirectory
+                : root;
+        Path candidate = relativePath.startsWith("page-background/")
+                ? baseDirectory.resolve(relativePath.substring("page-background/".length())).normalize()
+                : baseDirectory.resolve(relativePath).normalize();
+        if (!candidate.startsWith(baseDirectory)) return;
         Path fileNamePath = candidate.getFileName();
         if (fileNamePath == null) return;
         String fileName = fileNamePath.toString();

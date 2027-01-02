@@ -44,5 +44,6 @@ file:
     message-img: C:/Users/Administrator/Desktop/bilibili/dist/upload/message/
     collect-classify: C:/Users/Administrator/Desktop/bilibili/dist/upload/collectClassify/
     background: C:/Users/Administrator/Desktop/bilibili/dist/upload/background/
+    page-background: C:/Users/Administrator/Desktop/bilibili/dist/upload/page-background/
     dynamic: C:/Users/Administrator/Desktop/bilibili/dist/upload/dynamic/
     banner: C:/Users/Administrator/Desktop/bilibili/dist/upload/banner/
