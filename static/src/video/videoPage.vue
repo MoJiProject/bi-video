@@ -200,6 +200,7 @@
               v-if="String(SelectVideoByIdVo.upUser.id) !== String(store.userId)"
               type="button"
               class="intoVideoAllDisplayIngFlagCreator-follow"
+              v-debounce="300"
               :aria-pressed="SelectVideoByIdVo.isFansFlag === 1"
               @click="
                 SelectVideoByIdVo.isFansFlag === 1
@@ -243,6 +244,7 @@
               v-if="String(SelectVideoByIdVo.upUser.id) !== String(store.userId)"
               type="button"
               class="player-creator-chip-follow"
+              v-debounce="300"
               :aria-pressed="SelectVideoByIdVo.isFansFlag === 1"
               @click.stop="
                 SelectVideoByIdVo.isFansFlag === 1
@@ -1952,6 +1954,7 @@ class="scrolling-color-picker"
           >
             <span
               class="up-video-controls-span"
+              v-debounce="300"
               @mousedown="startThree"
               @mouseup="endThree(2)"
               @mouseover="videoLikeHoverFlag = true"

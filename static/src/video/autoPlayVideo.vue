@@ -8,14 +8,14 @@
               <span class="auto-play-video-hover-trigger" @click="openHome(1,store.selectUpVideo.upUser?.id)"></span>
             </template>
           </UserHoverCard>
-         <span v-show="store.selectUpVideo?.isFansFlag===0" class="auto-play-video-follow" @click="store.setAddFollowFlag(1)"> <FollowIcon :size="12" /> 关注</span>
-         <span v-show="store.selectUpVideo?.isFansFlag===1" class="auto-play-video-delete-follow" @click="store.setAddFollowFlag(2)">已关注</span>
+         <span v-show="store.selectUpVideo?.isFansFlag===0" class="auto-play-video-follow" v-debounce="300" @click="store.setAddFollowFlag(1)"> <FollowIcon :size="12" /> 关注</span>
+         <span v-show="store.selectUpVideo?.isFansFlag===1" class="auto-play-video-delete-follow" v-debounce="300" @click="store.setAddFollowFlag(2)">已关注</span>
          <button type="button" class="auto-play-video-replay" @click="store.setReVideoPlayerFlag(true)">
             <img src="/img/重播灰.png">
             <span>重播</span>
          </button>
          <div class="auto-play-video-operation">
-            <span class="auto-play-video-operation1" @click="waitLike">
+            <span class="auto-play-video-operation1" v-debounce="300" @click="waitLike">
                 <img :src="propss.likeVideoClickFlag ? '/img/点赞青.png' : '/img/点赞灰.png'">
                 <span class="auto-play-video-like-label" :style="{color: propss.likeVideoClickFlag? 'var(--brand)':'white'}">点赞</span></span>
             <span class="auto-play-video-operation3" @click="store.setLTCAFlag(3)">
@@ -250,7 +250,7 @@ export default {
                 store.setLTCAFlag(1);
                 setTimeout(() => {
                     ctrlAwaitTimeFlag=true;
-                }, 1000);
+                }, 300);
             }
         }
 

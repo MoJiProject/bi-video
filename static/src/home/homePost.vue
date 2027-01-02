@@ -48,7 +48,7 @@
       </div>
     </a>
     <footer v-if="dynamic.sourceType !== 2" @click.stop>
-      <el-button class="post-action" :class="{ 'is-liked': liked }" text :type="liked ? 'primary' : ''"
+      <el-button v-debounce="300" class="post-action" :class="{ 'is-liked': liked }" text :type="liked ? 'primary' : ''"
         :aria-pressed="liked" :loading="liking" @click="toggleLike">
         <svg class="post-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10H4v10h4m0-10 4-7h1a2 2 0 0 1 2 2l-1 5h5a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 1H8V10Z"/></svg>
         <transition name="count-pop" mode="out-in"><span :key="likeCount" class="count-value">{{ likeCount }} 赞</span></transition>

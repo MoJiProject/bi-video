@@ -231,7 +231,7 @@
                 <div
                   v-if="!user.followed"
                   class="follow"
-                  v-debounce
+                  v-debounce="300"
                   @click="addFollowAxios(user.userId)"
                 >
                   + 关注
@@ -239,7 +239,7 @@
                 <div
                   v-else
                   class="deleteFollow"
-                  v-debounce
+                  v-debounce="300"
                   @click="deleteFollowAxios(user.userId)"
                 >
                   已关注

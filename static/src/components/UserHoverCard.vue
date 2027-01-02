@@ -29,7 +29,7 @@
         <div class="profile-actions">
           <el-button size="small" :type="profile.followed ? '' : 'primary'" :loading="following"
             :disabled="isSelf || messaging" :title="isSelf ? '不能关注自己' : ''"
-            :aria-pressed="!!profile.followed" @click="toggleFollow">
+            :aria-pressed="!!profile.followed" v-debounce="300" @click="toggleFollow">
             <FollowIcon :followed="profile.followed" :size="12" />
             {{ profile.followed ? '已关注' : '关注' }}
           </el-button>
@@ -87,7 +87,7 @@
             <div class="profile-actions">
               <el-button size="small" :type="profile.followed ? '' : 'primary'" :loading="following"
                 :disabled="isSelf || messaging" :title="isSelf ? '不能关注自己' : ''"
-                :aria-pressed="!!profile.followed" @click="toggleFollow">
+                :aria-pressed="!!profile.followed" v-debounce="300" @click="toggleFollow">
                 <FollowIcon :followed="profile.followed" :size="12" />
             {{ profile.followed ? '已关注' : '关注' }}
               </el-button>

@@ -59,7 +59,7 @@
           <el-image v-for="image in comment.imageUrls" :key="image" :src="image" :preview-src-list="comment.imageUrls" preview-teleported fit="cover"/>
         </div>
         <footer>
-          <el-button text :type="comment.liked ? 'primary' : ''" :aria-pressed="!!comment.liked" :disabled="busy.has(comment.id)" @click="like(comment, false)">
+          <el-button v-debounce="300" text :type="comment.liked ? 'primary' : ''" :aria-pressed="!!comment.liked" :disabled="busy.has(comment.id)" @click="like(comment, false)">
             <svg class="comment-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10H4v10h4m0-10 4-7h1a2 2 0 0 1 2 2l-1 5h5a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 1H8V10Z"/></svg>
             <transition name="count-pop" mode="out-in"><span :key="comment.likeCount" class="count-value">{{ comment.likeCount || 0 }} 赞</span></transition>
           </el-button>

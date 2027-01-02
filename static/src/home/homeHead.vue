@@ -41,8 +41,8 @@
             <input v-if="store.userId===store.homeUserInformation?.id" ref="introduceInput" v-show="introduceEditFlag" v-model="introduce" @focus="introduce=store.homeUserInformation.introduce" @blur="introduceEditFlag=false,putUserInfoF()" @keydown.enter.prevent="$event.target.blur()" type="text" placeholder="编辑个性签名" maxlength="250">
         </div> 
         <div v-if="(store.userId!==null&&store.userId!==userId)||store.userId===null" class="control-container">
-            <div v-show="!store.homeUserInformation.isFollowFlag" class="follow" v-debounce @click="followF"><FollowIcon :size="14" />关注</div>
-            <div v-show="store.homeUserInformation.isFollowFlag===1" class="delete-follow" v-debounce @click="unFollowF"><FollowIcon :followed="true" :size="16" />已关注</div>
+            <div v-show="!store.homeUserInformation.isFollowFlag" class="follow" v-debounce="300" @click="followF"><FollowIcon :size="14" />关注</div>
+            <div v-show="store.homeUserInformation.isFollowFlag===1" class="delete-follow" v-debounce="300" @click="unFollowF"><FollowIcon :followed="true" :size="16" />已关注</div>
             <div class="send-message" v-debounce :aria-busy="messagingFlag" @click="addDialogueF">
                 {{ messagingFlag ? '正在打开…' : '发消息' }}
             </div>

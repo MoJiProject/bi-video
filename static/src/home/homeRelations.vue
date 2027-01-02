@@ -34,7 +34,7 @@
                 v-html="highlightText(user.introduce || '还没有填写个人简介', appliedKeyword)"></p>
             </div>
             <div v-if="user.id !== store.userId" class="relation-actions">
-              <el-button :loading="busyId === user.id" :disabled="busyId !== null || messagingId !== null" @click="setFollow(user)">
+              <el-button v-debounce="300" :loading="busyId === user.id" :disabled="busyId !== null || messagingId !== null" @click="setFollow(user)">
                 {{ user.isFollowFlag ? '取消关注' : (type === 9 && store.userId === homeUserId ? '回关' : '关注') }}
               </el-button>
               <el-button :loading="messagingId === user.id" :disabled="busyId !== null || messagingId !== null" @click="sendMessage(user)">发消息</el-button>

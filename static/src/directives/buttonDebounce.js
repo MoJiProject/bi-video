@@ -42,11 +42,11 @@ export default {
       }, delay)
     }
 
-    el.addEventListener('click', clickHandler)
+    el.addEventListener('click', clickHandler, true)
 
     // 保存清理函数，供 unmounted 使用
     el._throttleCleanup = () => {
-      el.removeEventListener('click', clickHandler)
+      el.removeEventListener('click', clickHandler, true)
       delete el._throttleCleanup
     }
   },

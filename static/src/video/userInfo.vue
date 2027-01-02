@@ -56,7 +56,7 @@
         <span
         v-show="store.eitUserInfo.isFansFlag===0"
         class="up-user-info-container-footer-add-follow"
-        v-debounce
+        v-debounce="300"
         @click="addFollowAxios(store.eitUserInfo.id)"
         ><FollowIcon :size="14" />关注</span
         >
@@ -64,7 +64,7 @@
         v-show="store.eitUserInfo.isFansFlag===1"
         class="up-user-info-container-footer-delete-follow"
         @click="deleteFollowAxios(store.eitUserInfo.id)"
-        v-debounce
+        v-debounce="300"
         @mouseover="deleteFoolowFlag=true"
         @mouseleave="deleteFoolowFlag=false"
         >

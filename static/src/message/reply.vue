@@ -77,8 +77,8 @@
                  <div class="reply-right-content-bottom">
                     <span class="reply-time">{{ reply.replyComments.commentTime }}</span>
                     <button type="button" class="reply-comment" @click="openReplyComment(reply)"><svg class="comment-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18 3 21V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7Z"/><path d="M7 8h10M7 12h7"/></svg> <span>回复</span></button>
-                    <button type="button" v-show="reply.replyCommentControls?.controls!==1" class="love-comment" v-debounce @click="commentControlesF(reply)"><svg class="comment-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10H4v10h4m0-10 4-7h1a2 2 0 0 1 2 2l-1 5h5a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 1H8V10Z"/></svg> <span>点赞</span></button>
-                    <button type="button" v-show="reply.replyCommentControls?.controls===1" class="love-comment2" v-debounce @click="commentControlesF(reply)"><svg class="comment-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10H4v10h4m0-10 4-7h1a2 2 0 0 1 2 2l-1 5h5a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 1H8V10Z"/></svg> <span>已赞</span></button>
+                    <button type="button" v-show="reply.replyCommentControls?.controls!==1" class="love-comment" v-debounce="300" @click="commentControlesF(reply)"><svg class="comment-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10H4v10h4m0-10 4-7h1a2 2 0 0 1 2 2l-1 5h5a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 1H8V10Z"/></svg> <span>点赞</span></button>
+                    <button type="button" v-show="reply.replyCommentControls?.controls===1" class="love-comment2" v-debounce="300" @click="commentControlesF(reply)"><svg class="comment-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10H4v10h4m0-10 4-7h1a2 2 0 0 1 2 2l-1 5h5a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 1H8V10Z"/></svg> <span>已赞</span></button>
                     <button type="button" class="delete-comment-notification" @click="deleteCommentDialogFlag=true,deleteCommentNotificaitonId=reply.replyComments.id"><svg class="comment-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></svg> <span>删除</span></button>
                 </div>
                 <div v-if="activeReplyId===reply.id" class="reply-form">
@@ -224,6 +224,8 @@ import UserHoverCard from '@/components/UserHoverCard.vue';
    const replyUploading=ref(false);
    const replySending=ref(false);
    const replyShareToDynamic=ref(false);
+   const commentLikeCooldown = new Set();
+   const commentLikePending = new Set();
    const setReplyInput=el=>{ if(el) replyInput.value=el; };
    function signedIn(){
     if(store.token) return true;
@@ -311,9 +313,14 @@ function addImgFlagF(comment,flag){
 
     //点赞
     function commentControlesF(reply){
+      const commentId = reply.replyComments.id;
+      if(commentLikeCooldown.has(commentId) || commentLikePending.has(commentId) || !signedIn()) return;
+      commentLikeCooldown.add(commentId);
+      commentLikePending.add(commentId);
+      setTimeout(() => commentLikeCooldown.delete(commentId), 300);
 
       let commentControls = {
-        commentId: reply.replyComments.id,
+        commentId,
         userId: store.userId,
         videoId: reply.replyComments.videoId,
         controls: 1,
@@ -335,7 +342,7 @@ function addImgFlagF(comment,flag){
                });
             }
         }
-      }).catch(showError);
+      }).catch(showError).finally(() => commentLikePending.delete(commentId));
     }
 
     //删除通知
